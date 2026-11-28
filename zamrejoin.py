@@ -29,7 +29,7 @@ ZAM_ANDROID = sys.platform == "android" or Path("/system/bin/getprop").exists()
 ZAM_MANAGER = "https://rejoinmanager.zam2109shop.vn/auth.php?action="
 ZAM_PRESETS = {"2753915549": "Blox Fruits", "4924922222": "Brookhaven RP",
                "920587237": "Adopt Me!", "113814738390716": "Untitled Upgrade Tree"}
-ZAM_DEFAULT = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4, "tile": True}
+ZAM_DEFAULT = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4}
 ZAM_LIMITS = {"dpi": (160, 960), "settle": (3, 90), "grace": (30, 300),
               "poll": (2, 30), "retries": (1, 10)}
 ZAM_PACK = re.compile(r"[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)+", re.ASCII)
@@ -544,12 +544,27 @@ aside { border-color:#686666; color:#f4f0e8 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 
+      html,body{background:#101720;color:#202a38}
+      header{background:#151e2a;border-bottom:1px solid #334256;flex-wrap:wrap}
+      .brand,.hero h1,.choice b{font-family:system-ui,sans-serif;font-weight:720;letter-spacing:-.035em}
+      .brandlinks{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#cbd7e8;font-size:14px}
+      .brandlinks a{color:#f5f8ff;text-decoration:none;font-weight:700;background:#364a76;border:1px solid #677db3;border-radius:7px;padding:6px 12px}
+      .env:before,.step.sel i{background:#99b5ff}.step.sel{color:#bad0ff}
+      .paper{border-color:#515f72;background:#f9fbff}.hero{background:#e8eef8;border-color:#c4cfdf}.hero:after{display:none}
+      .eyebrow,.num{color:#385584}.hero h1{font-size:clamp(29px,4vw,44px)}
+      .choice{background:#fff;border-color:#bdc9da}.choice:hover,.choice.on{background:#edf3ff;border-color:#7995c2}
+      .choices:has(button:nth-child(3)){grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+      details,.hook,.shortcut{padding:14px;border:1px solid #cbd4e2;border-radius:9px;background:white;margin:12px 0}
+      details>summary{color:#334966}details .fields{column-gap:24px}.primary{background:#354f85;color:white;border-color:#354f85}
+      .shortcut .bar{margin-top:9px}.hook small{margin:3px 0 7px}.step{border-color:#364356}
+      @media(max-width:720px){.step.sel{background:#94adfc}.brandlinks{gap:8px;font-size:12px}.brandlinks .env{display:none}}
+      @media(max-width:440px){header{gap:8px}.brandlinks span{font-size:11px}.brand{font-size:20px;gap:6px}.brand img{width:32px;height:32px}}
     </style>
   </head>
   <body>
     <header>
       <div class="brand"><img src="data:image/webp;base64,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" alt="" width="48" height="48"> Zam Rejoin</div>
-      <div id="env" class="env">Local</div>
+      <div class="brandlinks"><span>zam2109 × anyne</span><a href="https://zam2109shop.vn/" target="_blank" rel="noreferrer">Zam Shop ↗</a><div id="env" class="env">Local</div></div>
     </header>
     <div class="shell">
       <aside>
@@ -608,8 +623,9 @@ aside { border-color:#686666; color:#f4f0e8 }
         timer = null,
         expanded = false;
       const presets = {"2753915549": "Blox Fruits", "4924922222": "Brookhaven RP", "920587237": "Adopt Me!", "113814738390716": "Untitled Upgrade Tree"},
-        defaults = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4, "tile": true},
+        defaults = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4},
         opts = { ...defaults };
+      let hookUrl = "", accountPanel = false;
       const t = (vi, en) => (lang === "vi" ? vi : en);
       const overrides = {};
       const stages = () => [
@@ -655,6 +671,16 @@ aside { border-color:#686666; color:#f4f0e8 }
         ),
       ];
       const messages = {
+        badHook: ["Link webhook chưa đúng. Sao chép URL trong Discord → Tích hợp → Webhook.", "Copy a webhook URL from Discord → Integrations → Webhooks."],
+        hookSent: ["Đã gửi báo cáo Discord", "Discord report sent"], hookFailed: ["Gửi Discord thất bại. Tool sẽ thử lại ở kỳ sau.", "Discord report failed. The next report is due in five minutes."],
+        accountOpened: ["Đã mở Roblox. Đăng nhập trong ứng dụng rồi quay lại đây.", "Roblox opened. Sign in there, then come back."],
+        accountPreview: ["Trên điện thoại, nút này mở đúng bản Roblox đã chọn.", "On Android, this opens the selected Roblox app."],
+        noSavedDpi: ["Chưa có DPI cũ được lưu trên máy.", "No previous density is saved."],
+        dpiRestored: ["Đã đặt lại DPI đã lưu.", "Previous density restored."],
+        shortcutPreview: ["Trên Android, lối tắt sẽ có trong Termux:Widget.", "On Android the shortcut appears in Termux:Widget."],
+        shortcutSaved: ["Đã tạo lối tắt. Trên màn hình chính, thêm tiện ích Termux:Widget rồi chọn Zam Rejoin. Nếu chưa có tiện ích, cài Termux:Widget từ cùng nguồn với Termux.", "Shortcut saved. Add Termux:Widget to your home screen and choose Zam Rejoin. If needed, install the widget from the same source as Termux."],
+        shortcutConflict: ["Đã có lối tắt khác tên Zam Rejoin. Hãy đổi tên lối tắt đó rồi thử lại.", "A different shortcut uses this name. Rename it and try again."],
+        installFirst: ["Chạy bước cài đặt để tạo lệnh zam trước.", "Run the installer to set up the zam command first."],
         idle: ["Sẵn sàng", "Ready"],
         running: ["Đang chạy", "Running"],
         stopping: ["Đang dừng", "Stopping"],
@@ -744,8 +770,8 @@ aside { border-color:#686666; color:#f4f0e8 }
         dpi: [
           "DPI thiết bị",
           "Device DPI",
-          "Chỉ áp dụng khi toàn bộ tab là clone. Có Roblox chính trong danh sách thì giữ DPI hiện tại.",
-          "Applies to clone-only sessions. Selecting an official Roblox app preserves the current device density.",
+          "Phiên chỉ có clone dùng giá trị này. Dừng tool vẫn giữ DPI đã chọn.",
+          "Used for clone-only sessions. Stopping the tool keeps this density.",
           160,
           960,
         ],
@@ -783,9 +809,9 @@ aside { border-color:#686666; color:#f4f0e8 }
         ],
       };
       function zamSettings() {
-        let s = "";
+        let density = "", recovery = "";
         for (const [k, f] of Object.entries(fields)) {
-          s +=
+          const input =
             "<label>" +
             t(f[0], f[1]) +
             '<input data-opt="' +
@@ -799,19 +825,19 @@ aside { border-color:#686666; color:#f4f0e8 }
             '"><small>' +
             t(f[2], f[3]) +
             "</small></label>";
+          if (k === "dpi") density = input;
+          else recovery += input;
         }
-        return (
-          '<div class="fields">' +
-          s +
-          '</div><label class="pkg"><input data-opt="tile" type="checkbox" ' +
-          (opts.tile ? "checked" : "") +
-          ">" +
-          t(
-            "Xếp cửa sổ clone từ trái sang phải (cần ROM hỗ trợ freeform).",
-            "Tile clone windows left to right (requires freeform support).",
-          ) +
-          "</label>"
-        );
+        return density + btn("restore",t("Khôi phục DPI trước đây","Restore previous density"),"mini") +
+          '<details><summary>'+t("Thời gian chờ và số lần thử lại","Timing and retries")+'</summary><div class="fields">'+recovery+'</div></details>';
+      }
+      function zamHookField() {
+        return '<label class="hook">Discord webhook <small>'+t("Tùy chọn · Báo số tab, RAM, CPU và thời gian chạy mỗi 5 phút.","Optional · Send tab count, RAM, CPU and uptime every five minutes.")+'</small><input type="password" id="hook" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="'+esc(hookUrl)+'"></label>';
+      }
+      function zamAccounts() {
+        return '<h3>'+t("Đăng nhập Roblox","Sign in to Roblox")+'</h3>'+note(t("Chọn bản Roblox cần mở. Trong game, dùng tên đăng nhập hoặc Đăng nhập nhanh từ thiết bị đã đăng nhập.","Pick an installation. In Roblox, sign in normally or use Quick Login from a device already signed in."))+
+          packs.map(pkg=>'<div class="tab"><code>'+esc(pkg)+'</code>'+btn("openAccount",t("Mở Roblox","Open Roblox"),"mini",'data-target="'+esc(pkg)+'"')+'</div>').join("")+
+          (!packs.length?note(t("Chưa tìm thấy bản Roblox nào.","No Roblox installation found.")):"")+section(btn("scan",t("Quét lại","Rescan"))+btn("accountBack",t("Quay lại","Back")));
       }
       function zamPacks() {
         const list = packs.filter((p) => p.toLowerCase().includes(filter.toLowerCase()));
@@ -929,6 +955,7 @@ aside { border-color:#686666; color:#f4f0e8 }
             )
           );
         }
+        if (step === 2 && accountPanel) return zamAccounts();
         if (step === 2)
           return (
             (verified
@@ -947,10 +974,11 @@ aside { border-color:#686666; color:#f4f0e8 }
               "advanced",
               t("Nâng cao", "Advanced"),
               t(
-                "Tự chỉnh DPI, xếp cửa sổ, thời gian chờ và giới hạn thử lại của từng tab.",
-                "Adjust DPI, tiling, recovery timing and per-tab retry limits.",
+                "Chỉnh DPI, thời gian chờ, số lần thử lại hoặc Place riêng cho mỗi tab.",
+                "Set density, recovery timing, retry limits and per-tab Places.",
               ),
             ) +
+            choice("accounts",t("Tài khoản Roblox","Roblox accounts"),t("Chọn ứng dụng để đăng nhập hoặc đổi tài khoản.","Open an installation to sign in or switch account.")) +
             "</div>" +
             section(back())
           );
@@ -1024,9 +1052,10 @@ aside { border-color:#686666; color:#f4f0e8 }
                 t("tab đã chọn", "selected tabs") +
                 " · " +
                 ([...selected].some(pkg => zamOriginal.includes(pkg))
-                  ? t("Giữ DPI máy · chỉ xếp cửa sổ clone", "Keep device DPI · tile clones only")
+                  ? t("Giữ DPI hiện tại", "Keep current density")
                   : (advanced ? opts.dpi : 700) + " DPI"),
             ) +
+            zamHookField() +
             section(
               btn(
                 "start",
@@ -1064,6 +1093,8 @@ aside { border-color:#686666; color:#f4f0e8 }
             .map((x) => '<div class="stat"><small>' + x[0] + "</small><b>" + x[1] + "</b></div>")
             .join("") +
           "</div>";
+        if (!s.shortcut) html += '<div class="shortcut"><strong>'+t("Thêm lối tắt để mở Zam Rejoin?","Add a shortcut to open Zam Rejoin?")+'</strong>'+section(btn("shortcutYes",t("Có, thêm lối tắt","Add shortcut"),"primary")+btn("shortcutNo",t("Không","No")))+'</div>';
+        else if (s.shortcut !== "declined") html += note(m(s.shortcut));
         if (s.preview)
           html += note(
             t(
@@ -1226,9 +1257,24 @@ aside { border-color:#686666; color:#f4f0e8 }
             await zamApi("login", data);
             verified = true;
             step = 2;
+          } else if (a === "accounts") {
+            accountPanel = true;
+            packs = [];
+            await zamScan();
+          } else if (a === "accountBack") {
+            accountPanel = false;
+          } else if (a === "openAccount") {
+            const r = await zamApi("account",{pkg:target});
+            lastError = r.message;
+          } else if (a === "restore") {
+            await zamApi("restore");
+            lastError = "dpiRestored";
+          } else if (a === "shortcutYes" || a === "shortcutNo") {
+            await zamApi("shortcut",{yes:a === "shortcutYes"});
+            snapshot = await zamApi("status");
           } else if (a === "basic" || a === "advanced") {
             advanced = a === "advanced";
-            expanded = advanced;
+            expanded = false;
             step = 3;
             scanDone = false;
             packs = [];
@@ -1260,8 +1306,9 @@ aside { border-color:#686666; color:#f4f0e8 }
                     [...selected].filter((p) => overrides[p]?.id).map((p) => [p, overrides[p].id]),
                   )
                 : {},
-              options: advanced ? opts : defaults,
+              options: advanced ? opts : defaults, hook: hookUrl.trim(), lang,
             });
+            hookUrl = "";
             snapshot = await zamApi("status");
             step = 5;
           } else if (a === "stop") {
@@ -1313,6 +1360,7 @@ aside { border-color:#686666; color:#f4f0e8 }
       );
       document.addEventListener("input", (e) => {
         const x = e.target;
+        if (x.id === "hook") hookUrl = x.value;
         if (x.dataset.custom) {
           overrides[x.dataset.custom] = { id: x.value.trim() };
           place = null;
@@ -1464,14 +1512,6 @@ def zam_root(*args, timeout=10, allow_empty=False):
     return r.stdout
 
 
-def zam_grid(width, height, count):
-    cols = max(1, min(count, round(math.sqrt(count * width / max(height, 1)))))
-    rows = math.ceil(count / cols)
-    return [(i % cols * width // cols, i // cols * height // rows,
-             (i % cols + 1) * width // cols, (i // cols + 1) * height // rows)
-            for i in range(count)]
-
-
 def zam_event(line):
     if re.search(r"(?i)teleport(?:ing|started|::| initiated)|beginTeleport|server hop", line):
         return "hop"
@@ -1530,69 +1570,89 @@ class ZamDevice:
         self.components = eligible
         return sorted(eligible)
 
+    def zam_read_dpi(self):
+        raw = zam_root("wm", "density")
+        physical = re.search(r"(?mi)^\s*Physical density:\s*(\d+)\s*$", raw)
+        override = re.search(r"(?mi)^\s*Override density:\s*(\d+)\s*$", raw)
+        if not physical:
+            raise ZamError("densityError")
+        return int(physical[1]), int(override[1]) if override else None
+
     def zam_density(self, dpi):
         if self.preview:
             return
-        self.zam_restore()
-        current = zam_root("wm", "density")
-        if not re.search(r"Physical density:\s*\d+", current):
-            raise ZamError("densityError")
-        original = re.search(r"Override density:\s*(\d+)", current)
-        self.density_file.write_text(original[1] if original else "reset", encoding="ascii")
+        physical, override = self.zam_read_dpi()
+        current = override or physical
+        if current == dpi:
+            return
+        # Keep the original across consecutive sessions, but honor a later manual adjustment.
+        previous = current
+        if self.density_file.exists():
+            try:
+                record = json.loads(self.density_file.read_text(encoding="ascii"))
+                if isinstance(record, dict) and record.get("applied") == current:
+                    previous = int(record["before"])
+            except (ValueError, KeyError, TypeError):
+                pass
+        zam_atomic(self.density_file, json.dumps({"before": previous, "applied": dpi}).encode(), 0o600)
         zam_root("wm", "density", dpi)
-        observed = re.findall(r"(?:Override|Physical) density:\s*(\d+)", zam_root("wm", "density"))
-        if not observed or int(observed[-1]) != dpi:
+        physical, override = self.zam_read_dpi()
+        if (override or physical) != dpi:
             raise ZamError("densityError")
 
     def zam_restore(self):
-        if self.preview or not self.density_file.exists():
+        if self.preview:
             return
+        if not self.density_file.is_file():
+            raise ZamError("noSavedDpi")
         old = self.density_file.read_text(encoding="ascii").strip()
-        if not re.fullmatch(r"reset|[1-9][0-9]{1,4}", old):
+        physical, _ = self.zam_read_dpi()
+        if old.startswith("{"):
+            try:
+                old = str(json.loads(old)["before"])
+            except (ValueError, KeyError, TypeError):
+                raise ZamError("densityError") from None
+        if old == "reset":
+            old = str(physical)
+        if not re.fullmatch(r"[1-9][0-9]{1,4}", old):
             raise ZamError("densityError")
         zam_root("wm", "density", old)
+        physical, override = self.zam_read_dpi()
+        if (override or physical) != int(old):
+            raise ZamError("densityError")
         self.density_file.unlink()
 
-    def zam_launch(self, pkg, place, tile):
+    def zam_launch(self, pkg, place):
         if self.preview:
             self.demo_launch[pkg] = time.monotonic()
             self.demo[pkg] = ""
-            return True
-        args = ["am", "start", "--user", "current", "-a", "android.intent.action.VIEW",
-                "-d", "roblox://placeID=" + place, "-n", self.components[pkg]]
+            return
         self.zam_file_signal(pkg, baseline=True)
-        if tile:
+        intent = ["--user", "current", "-a", "android.intent.action.VIEW",
+                  "-d", "roblox://placeID=" + place, "-n", self.components[pkg]]
+        if pkg not in ZAM_ORIGINAL:
             try:
-                reply = zam_root(*args[:2], "--windowingMode", "5", *args[2:])
+                reply = zam_root("am", "start", "--windowingMode", "5", *intent)
                 if not re.search(r"(?i)error|exception|unknown option", reply):
-                    return True
+                    return
             except ZamError:
                 pass
-        reply = zam_root(*args)
+        reply = zam_root("am", "start", *intent)
         if re.search(r"(?i)error|exception|unknown option", reply):
             raise ZamError("launchError")
-        return False
 
-    def zam_tile(self, pkg, index, total):
+    def zam_account(self, pkg):
         if self.preview:
-            return True
-        dump = zam_root("dumpsys", "activity", "activities")
-        # Only resize a task carrying the exact selected package's activity.
-        task = re.search(r"ActivityRecord\{[^\n}]*\s" + re.escape(pkg) + r"/[\w.$]+\s+t(\d+)\b", dump)
-        if not task:
-            return False
-        display = zam_root("dumpsys", "window", "displays")
-        size = re.search(r"\bcur=(\d+)x(\d+)", display)
-        if not size:
-            matches = re.findall(r"size:\s*(\d+)x(\d+)", zam_root("wm", "size"))
-            if not matches:
-                return False
-            width, height = map(int, matches[-1])
-        else:
-            width, height = map(int, size.groups())
-        bounds = zam_grid(width, height, total)[index]
-        result = zam_root("am", "task", "resize", task[1], *bounds)
-        return not re.search(r"(?i)unknown|exception|error|unsupported", result)
+            return {"message": "accountPreview"}
+        raw = zam_root("cmd", "package", "resolve-activity", "--brief", "--user", "current",
+                       "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+        match = re.search(r"(?m)^" + re.escape(pkg) + r"/[\w.$]+$", raw)
+        if not match:
+            raise ZamError("launchError")
+        result = zam_root("am", "start", "--user", "current", "-n", match[0])
+        if re.search(r"(?i)error|exception", result):
+            raise ZamError("launchError")
+        return {"message": "accountOpened"}
 
     def zam_file_signal(self, pkg, baseline=False):
         # Inspect only appended bytes of regular logs directly inside this app's log directory.
@@ -1683,6 +1743,54 @@ tail -c "$count" "$newest"
         return {"cpu": cpu, "ram": round((int(mem["MemTotal"]) - int(mem["MemAvailable"])) / 1048576, 2)}
 
 
+ZAM_WEBHOOK_PERIOD = 300
+
+
+def zam_hook_url(value):
+    if not value:
+        return ""
+    if not isinstance(value, str) or not re.fullmatch(
+        r"https://discord\.com/api/(?:v\d+/)?webhooks/[0-9]{15,21}/[A-Za-z0-9_-]{30,200}", value
+    ):
+        raise ZamError("badHook")
+    return value
+
+
+def zam_send_report(url, state, lang):
+    rows = state["rows"]
+    online = sum(row["status"] == "online" for row in rows)
+    values = [("Tab online", f"{online}/{len(rows)}"), ("RAM", "—" if state["ram"] is None else f"{state['ram']} GiB"),
+              ("CPU", "—" if state["cpu"] is None else f"{state['cpu']}%"),
+              ("Thời gian" if lang == "vi" else "Uptime", f"{state['elapsed']//60} min")]
+    body = {"username": "Zam Rejoin", "allowed_mentions": {"parse": []}, "embeds": [{
+        "title": "Zam Rejoin · " + ("Báo cáo 5 phút" if lang == "vi" else "5-minute report"),
+        "url": "https://zam2109shop.vn/", "color": 0x596DBC,
+        "fields": [{"name": k, "value": v, "inline": True} for k, v in values],
+        "footer": {"text": "zam2109 × anyne  ·  zam2109shop.vn"}}]}
+    req = urllib.request.Request(zam_hook_url(url), data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", "User-Agent": "ZamRejoin/2"})
+    with urllib.request.build_opener(ZamNoRedirect()).open(req, timeout=6) as response:
+        if not 200 <= response.status < 300:
+            raise OSError("webhook")
+
+
+def zam_shortcut(preview):
+    if preview:
+        return {"message": "shortcutPreview"}
+    # Termux:Widget runs this private script even after the previous web session ends.
+    folder = Path.home() / ".shortcuts"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    dest = folder / "Zam Rejoin"
+    command = Path(os.environ.get("PREFIX", sys.prefix)) / "bin" / "zam"
+    if not command.exists():
+        raise ZamError("installFirst")
+    data = ("#!/data/data/com.termux/files/usr/bin/sh\nexec " + shlex.quote(str(command)) + "\n").encode()
+    if os.path.lexists(dest) and (dest.is_symlink() or not dest.is_file() or dest.read_bytes() != data):
+        raise ZamError("shortcutConflict")
+    zam_atomic(dest, data, 0o700)
+    return {"message": "shortcutSaved"}
+
+
 class ZamSession:
     def __init__(self, device):
         self.device = device
@@ -1699,6 +1807,7 @@ class ZamSession:
         self.started = self.ended = 0
         self.options = ZAM_DEFAULT.copy()
         self.place = ""
+        self.shortcut_answer = ""
 
     def zam_note(self, key, pkg=""):
         with self.lock:
@@ -1738,20 +1847,22 @@ class ZamSession:
                 raise ZamError("invalidSettings")
             config = {**ZAM_DEFAULT, **options}
             if any(type(config[k]) is not int or not lo <= config[k] <= hi
-                   for k, (lo, hi) in ZAM_LIMITS.items()) or type(config["tile"]) is not bool:
+                   for k, (lo, hi) in ZAM_LIMITS.items()) :
                 raise ZamError("invalidSettings")
+            hook = zam_hook_url(data.get("hook", ""))
+            self.shortcut_answer = ""
             self.options, self.place = config, data["place"]
             self.clones = [pkg for pkg in packages if pkg not in ZAM_ORIGINAL]
             self.rows = {pkg: {"status": "queued", "attempts": 0, "launched": False,
                                "place": overrides.get(pkg, self.place),
                                "changed": 0, "cursor": 0, "confirm": 0, "protected": 0,
-                               "missing": 0, "next": 0, "tilePending": False} for pkg in packages}
+                               "missing": 0, "next": 0} for pkg in packages}
             self.started, self.ended = time.monotonic(), 0
             self.events.clear()
             self.actions.clear()
             self.stop.clear()
             self.phase = "running"
-            self.thread = threading.Thread(target=self.zam_run, daemon=False)
+            self.thread = threading.Thread(target=self.zam_run, args=(hook, data.get("lang", "vi")), daemon=False)
             self.thread.start()
 
     def zam_open(self, pkg):
@@ -1760,11 +1871,7 @@ class ZamSession:
             row["attempts"] += 1
             row.update(cursor=time.time(), confirm=0, protected=0, missing=0, netfault=False)
         try:
-            tile = self.options["tile"] and pkg in self.clones
-            tiled = self.device.zam_launch(pkg, row["place"], tile)
-            row["tilePending"] = tiled and tile
-            if tile and not tiled:
-                self.zam_note("tileError", pkg)
+            self.device.zam_launch(pkg, row["place"])
         except ZamError:
             self.zam_change(pkg, "launchError")
             return
@@ -1784,15 +1891,6 @@ class ZamSession:
                 self.zam_open(pkg)
             return
         alive, event, row["cursor"] = self.device.zam_probe(pkg, row["cursor"])
-        if row["tilePending"] and alive:
-            try:
-                ok = self.device.zam_tile(pkg, self.clones.index(pkg), len(self.clones))
-            except ZamError:
-                ok = False
-            if ok or now - row["changed"] > 8:
-                row["tilePending"] = False
-                if not ok:
-                    self.zam_note("tileError", pkg)
         if event == "hop":
             row.update(protected=now + grace, confirm=0, missing=0, netfault=False)
             self.zam_change(pkg, "hopping")
@@ -1863,11 +1961,30 @@ class ZamSession:
             elif action in ("hop", "dead", "network"):
                 self.device.demo[pkg] = action
 
-    def zam_run(self):
+    def zam_reports(self, url, lang, ended):
+        next_report = time.monotonic() + ZAM_WEBHOOK_PERIOD
+        while not ended.wait(max(0, next_report - time.monotonic())):
+            if self.stop.is_set():
+                return
+            try:
+                zam_send_report(url, self.zam_status(), lang)
+                self.zam_note("hookSent")
+            except (OSError, ValueError, http.client.HTTPException):
+                self.zam_note("hookFailed")
+            next_report += ZAM_WEBHOOK_PERIOD
+            if next_report <= time.monotonic():
+                next_report = time.monotonic() + ZAM_WEBHOOK_PERIOD
+
+    def zam_run(self, hook="", lang="vi"):
+        ended = threading.Event()
+        reporter = None
         last_metrics = 0
         try:
             if len(self.clones) == len(self.rows):
                 self.device.zam_density(self.options["dpi"])
+            if hook:
+                reporter = threading.Thread(target=self.zam_reports, args=(hook, lang, ended), daemon=True)
+                reporter.start()
             while not self.stop.is_set():
                 self.zam_apply()
                 for pkg in self.rows:
@@ -1900,10 +2017,9 @@ class ZamSession:
         except Exception as exc:
             self.zam_note(str(exc) if isinstance(exc, ZamError) else "deviceError")
         finally:
-            try:
-                self.device.zam_restore()
-            except (ZamError, OSError):
-                self.zam_note("restoreError")
+            ended.set()
+            if reporter:
+                reporter.join()
             with self.lock:
                 self.phase, self.ended = "stopped", time.monotonic()
                 self.zam_note("stopped")
@@ -1917,6 +2033,7 @@ class ZamSession:
     def zam_status(self):
         with self.lock:
             return {"phase": self.phase, "preview": self.device.preview, "place": self.place,
+                    "shortcut": self.shortcut_answer,
                     "elapsed": int((self.ended or time.monotonic()) - self.started) if self.started else 0,
                     "rows": [{"pkg": p, **{k: r[k] for k in ("status", "attempts", "launched", "place")}}
                              for p, r in self.rows.items()],
@@ -1978,6 +2095,22 @@ class ZamHTTP(http.server.BaseHTTPRequestHandler):
                     session.places[result["id"]] = result
             elif self.path == "/api/login":
                 result = zam_login(data)
+            elif self.path == "/api/account":
+                with session.lock:
+                    if session.phase in ("running", "stopping") or data.get("pkg") not in session.eligible:
+                        raise ZamError("selectApps")
+                    result = session.device.zam_account(data["pkg"])
+            elif self.path == "/api/restore":
+                with session.lock:
+                    if session.phase in ("running", "stopping"):
+                        raise ZamError("busy")
+                    session.device.zam_restore()
+            elif self.path == "/api/shortcut":
+                with session.lock:
+                    if session.phase == "idle" or type(data.get("yes")) is not bool:
+                        raise ZamError("invalidSettings")
+                    result = zam_shortcut(session.device.preview) if data["yes"] else {}
+                    session.shortcut_answer = result.get("message", "declined")
             elif self.path == "/api/start":
                 session.zam_start(data)
             elif self.path == "/api/action":
@@ -2018,7 +2151,6 @@ def zam_prerequisites(device, report):
         try:
             if zam_root("id", "-u", timeout=45).strip() != "0":
                 raise ZamError("rootError")
-            device.zam_restore()
         except ZamError:
             raise ZamError("Cấp quyền root (su) cho Termux rồi chạy lại. / Grant Termux root and retry.") from None
     report(90, "Bảng điều khiển local · 127.0.0.1")
@@ -2110,13 +2242,36 @@ def zam_atomic(path, data, mode):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(name, mode)
+        if mode is not None:
+            os.chmod(name, mode)
         os.replace(name, path)
     finally:
         Path(name).unlink(missing_ok=True)
 
 
-def zam_install():
+def zam_download_launcher(dest, termux_home, prefix, uid, gid, groups):
+    # The legacy shop command runs this entry point with su. Return to the installing
+    # Termux identity before entering the dashboard or loading the private program.
+    launcher = (
+        "import posix, sys\n"
+        "if posix.geteuid() == 0:\n"
+        f"    posix.setgroups({groups!r})\n"
+        f"    posix.setgid({gid})\n"
+        f"    posix.setuid({uid})\n"
+        f"home = {str(termux_home)!r}\n"
+        f"prefix = {str(prefix)!r}\n"
+        "posix.chdir(home)\n"
+        "python = prefix + '/bin/python'\n"
+        "env = dict(posix.environ)\n"
+        "env.update({b'HOME':home.encode(), b'PREFIX':prefix.encode(), "
+        "b'TMPDIR':(prefix+'/tmp').encode(), b'PATH':(prefix+'/bin:/system/bin').encode()})\n"
+        "env.pop(b'XDG_STATE_HOME', None)\n"
+        "posix.execve(python, [python, '-I', home+'/.local/lib/zam-rejoin/console.py', *sys.argv[1:]], env)\n"
+    )
+    zam_atomic(dest, launcher.encode(), None)
+
+
+def zam_install(download_launcher=False):
     import hashlib
     if not ZAM_ANDROID or not os.environ.get("PREFIX"):
         raise ZamError("Chạy --install trong Termux. / Run --install inside Termux.")
@@ -2131,6 +2286,11 @@ def zam_install():
     zam_atomic(installed, b"#!" + os.fsencode(sys.executable) + b"\n" + source, 0o700)
     if not os.path.lexists(command):
         command.symlink_to(installed)
+    if download_launcher:
+        if os.getuid() == 0:
+            raise ZamError("Chạy bước cài trong Termux thường. / Run setup as the Termux user.")
+        zam_download_launcher(Path("/sdcard/Download/zamtoolrejoinnewtool.py"), Path.home(),
+                              Path(os.environ["PREFIX"]), os.getuid(), os.getgid(), os.getgroups())
     # Upgrade the previous published copy in place, preserving its old launch command.
     legacy = Path.home() / "zamrejoin.py"
     previous = "8d7ea64a5c4913fb265369376b0338a2562f5d38f913929fd1715172e687d621"
@@ -2229,6 +2389,7 @@ def zam_main():
     parser = argparse.ArgumentParser(description="Zam Rejoin · zam2109 & anyne")
     parser.add_argument("--preview", action="store_true", help="Simulate Android tabs")
     parser.add_argument("--install", action="store_true", help="Install the private Termux command zam")
+    parser.add_argument("--install-shop", action="store_true", help="Install zam and the shop's Downloads launcher")
     parser.add_argument("--no-browser", action="store_true", help="Print the URL without opening it")
     parser.add_argument("--no-intro", action="store_true", help="Print plain startup checks")
     args = parser.parse_args()
@@ -2239,8 +2400,8 @@ def zam_main():
         if os.name == "nt":
             os.system("")
         print(ZAM_CLEAR, end="", flush=True)
-    if args.install:
-        zam_install()
+    if args.install or args.install_shop:
+        zam_install(args.install_shop)
         return
     device = ZamDevice(args.preview or not ZAM_ANDROID)
     folder = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "zam-rejoin"
