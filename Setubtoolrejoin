@@ -28,8 +28,8 @@
     umask 077
     stage=$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/zam-install.XXXXXXXX")
     trap 'rm -f -- "$stage/zam-install.py"; rmdir -- "$stage"' EXIT
-    curl -fsSL --retry 3 'https://raw.githubusercontent.com/SBeZ-Real/zamtool/11ed0d944ea52ec69fcbe7aa4ad89b2a676eb6fc/zamrejoin.py' -o "$stage/zam-install.py"
-    printf '%s  %s\n' 'e1348cd09aa363dc58c84c57f9c8240e7ebc6833fb0d3bbb3ff482c29eecd256' "$stage/zam-install.py" | sha256sum -c -
+    curl -fsSL --retry 3 'https://raw.githubusercontent.com/SBeZ-Real/zamtool/c646ae06295032a7efbd67f1fc282b91480ec95e/zamrejoin.py' -o "$stage/zam-install.py"
+    printf '%s  %s\n' '0b2a95ed94ba69d302f0428149ab014f62c18acfc74a637fc3d0720ffe55a1fc' "$stage/zam-install.py" | sha256sum -c -
     python "$stage/zam-install.py" --install-shop
 )
 
