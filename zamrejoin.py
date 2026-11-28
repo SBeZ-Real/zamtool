@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Zam Rejoin • zam2109 & anyne. Python 3.9+, standard library only."""
 import argparse
-import base64
 import collections
 import concurrent.futures
 import contextlib
 import hmac
+import http.client
 import http.server
 import json
 import math
@@ -24,7 +24,6 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
-import zlib
 
 ZAM_ANDROID = sys.platform == "android" or Path("/system/bin/getprop").exists()
 ZAM_MANAGER = "https://rejoinmanager.zam2109shop.vn/auth.php?action="
@@ -34,207 +33,7 @@ ZAM_DEFAULT = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4, "
 ZAM_LIMITS = {"dpi": (160, 960), "settle": (3, 90), "grace": (30, 300),
               "poll": (2, 30), "retries": (1, 10)}
 ZAM_PACK = re.compile(r"[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)+", re.ASCII)
-ZAM_FRAMES = (
-    'c-oC!QLf`UuKf2Z3<&;_AT5A^fb4%&BUX_V<>d68^WMyKpN?Y3kxIp4k(xv1Z2B|1^l{&JZ|m=U{ox*U{c_GJ`sco0F^B$Pt'
-    'e4>D(wDE_jQPwpZvE?eb)6#m`}wqnH`bSk%=K35HKPAep64mothM4ov-534q}d<WrSP)`_4RHt@msyQHL|S1^@E=}Zr;N^ro'
-    'P*{)pes~z2s?q=sU`=7wCO9z3>|R=uc^-t@j>djlf^m2VM8ys$QVfZdbJNqtEpZI{5SGh3op9y$@-4u|B7c`<?3-&!=?1Ez$'
-    'oB(Mxc!zPz^eV$olg#>YDP`qAI$r>J`GK3dk-()Erp__3?4*RGG*)}Vn4@DA5c<tNwC>+bG3*Vno3oP%-Y^^h=l>T?$z)4M('
-    'G^~ozA*jTe+^g7FD4YDggpLMf(lj~75{5uA<W`l9%d)=~50elqwiZJ-I{<ALK^$T4yWL<LT16@zF`Zui;a6PBmhSY}7VV`-u'
-    '$MdPULY=(Untx+XyKBGnE%?W(KaURMmDm5Rue9oiEBdYF4~&m&-!-0d$G7jdt^bRAFSwocMl)R%_k*AHX?1c`%)9)VKfL>O`'
-    'KF%<%b~8<6#vNlS<eB(KF5_Yoa1$+=(o6T0)J}z2QT8cb3AR1wBMH2{EJFM^(onBe2%BhLGix&!PW<`AALgpg!e1gl`p~MH7'
-    'r@*uXHR(JlTES^|;3R+raO|e}CP0&H9LItWN8Ozg1nov($LwM{lI*n=VM;LSM_u*65nAYl7;#uFok8j20T;+wT0%>r{Z6n4|'
-    'a9v5G?lD?_KWE(os6^&Y@Ay?vYJIy={Q(73ex$_0->7ZYB}MT@1(MXA^B{M~v<Y4~?cIvuP}w{rbRfE0i9$zVqM4Xiu3@%w6'
-    'n^|sg3(6K(mKC1$V{%(B;MK>K>I`Fj{0_w5`kgR14h#al;VVCE#)P;`A0?^m9(6<H-@qyV&5^N507+L}B8}10-=YkV`7VGAV'
-    '0vm68UApN?CU_~5=*{VS^tC`cr_9jH*Q&RnF!Zsn>O-W~+g8l)!Wp)(T;Xs%>-9+l7`4`C<BG;K#bC!9y|bp1Os}F-d)>==W'
-    ')lxV@FW`+UFCwX+tyX252WkVtz}Jk8Ju01*K1$&uUbEADYl^X?iJ{HLtSrveKLIl`ro!Jr#>~YH^WVHP2$RRLEOTDhMVg8&+'
-    'E+;&1;L5#SJJ1#%=2}!vg-;gU3>~F|jDu6nO}JPrkCwF`IovkU*c=0#Fp1^#0P155_cejOPA0HyHVQ#7*1aOTSWJ#?<+vs}-'
-    '1yS*9a8)+$y;=Nes$I-rC<{n3@Kq-5=%llyohDd8$!bGqpi)C=^-7Bp5@U0<a!ku@>bEWw)K3IVF=B$aLp{+10TASL}yoTFp'
-    '2b2{J){0`o-;LX+~9`@Q)Bo<-3dVoL4a2ho1k1sUPb<e9gf50+uIEcGCNXbJqSaSlnC%icROT?}zeN!P&8bt&BN*xXK8nfG2'
-    'VuCm^n|Kf5hgQH?k6q_&eF6<gN<bU+;jM>GXjlwQ!C?ZT);Fy82U21nrjwhbL{Xqld`3~EUwa4cz2hB}lyofBwR1TdtTzEEA'
-    '?Z`1qz`O8hXMw*a2gwp@*pK8YZ^CBa^lcONr~c!v9a}C3@l)7ck6Q~Yn93Ow=Hw8j8-@lK)cq+LY0LqtzseT8Yk=4+XF#3ml'
-    'dg?PIvsXegG`$*x(5=N=gni*faybtVBY>LCxf#1)1S+d)jto?)eY6%K;=#EIuE9;p?_P{vH_p{ZkD`KA+cZKPAx|1w-&TtXB'
-    'Q#MM08S=dU6w!F(`!iACM@kxj1XhHr;Z0&)l1`~@YV8~2)pib{?K{izvB7R2a4oiG_n)&^+N3j&;g60C{gP%>t$OpFaEDSd}'
-    '8y4t^>1dAr1q-Q8uJ7VqMP(sk$P;whAoKR92-$;fMooVF<l-$^>%O)12**o|;poDnt$mvu3gpzqe$?fE*w+$sXprjj=1hJ^='
-    'E(LI~xSm0YY$&-W-*^Bs*8ZNL<fB}SP_i}|gOZNOVd9Hzh(*T@+5jl|II$ot;qI+Gr0H13H~JI=^h$Zjnh*vhv7mK27hn+ZU'
-    '_nXmMKYAE$dyQ%p~SC@_=ZC#E-)2~E0I8<WF{y9LHK;qU|VU`prkZ|lIpSmprm7R>@XvsB*KgW&J$2FUr_SdKQVZZ2e)bU2O'
-    'b0?`7zibf}{U{lFuJkj*ADBRQuooCFd&{;23qHW})lXCUT<$U{hSlI(E$z;DBnbJ#&3Y*jK>b@HWlvA8QF)fHIQxPu0T=TMf'
-    'P7U6t<iYPy65Ot=dFu5*(Mre;?16!C?Q8|heuVvMGf%BN*LBfzo1_rM{<HyTe2{O>So5bqxWjy>I$-x@JV)d{|)wQu{z7Z5f'
-    'i98xS04{!|QRNv8^uCC9t!A&S2K`Ds<2g45-(%?j&dnE$jer;un`u#<KLm2Y#NNMDNh^4f>LZBH&mUPLk4}vezacFVf#sCK_'
-    '!nB1B+E2Q`7y?p<VhmTI&Cfy@5}hNU2OVsG!H{lZSl)P#hMR8nNt8zUIwLRr-$g~0Ua!CEx2w|xYzQdPl^D+Y*_-UcMXa0%0'
-    'Zv`FHyGgPjGh`0A4<s%a4@(ij7*C{A=c<6jsQm=B`LT=!nr03*jK|iuEs<yG)SvYUef_$n;VqID2b%xfT5?@ivI&joRrkxF!'
-    'cEkD8cC0SmjnhnG9?dN;LN1izi}yNS+KZRuHU883Pc|60j1{O)0UGwF*noUqa+)lq~L>q|mSg&sq?k4`0xnnCp9}Wb}y6ZP8'
-    'b~O6QxcTWLzVu}aPW=g9$%AixRjW4QdWUvaP!6|;KgEJP7PiNu-=Eups!B~a436A7bK>jiHpaaJ-qf?9_XT}<l{M}z~me?m!'
-    'OCGrYzN}c<2k%qjW#QsUwtp+q2@;aHqmupJP1axYMVo;)gUu0`gWKnErs=8KR(4{fP&}fh0f^P4Pd%g@vUR|*TORu&k&rcEq'
-    'tXJqlD$54CHL8g^N~1DH=}*!Pn(>XPtYp1P`3R!K2^DV5OwO^1Xr^pd0$~ecg<!W>&wdS%Mj%k8qL;*T#>a8#!EakHj{s?6('
-    'UV-H2#2ay=Z0L~ti(RL;*qlw9a=IR%x3)UwV=0p`Z2|2kJ!ulR9(N(;O_vZmCs2^-h(5+!Q8CXZk|!j*DEhi!l+DU8`bR8$2'
-    '5aOg}U2Xf#f#&?Ges}FGr_uZJgGae_TZRjYA$|5F$tofE8N?r&$ta6ZB0j`iPi?b2pZ3)zJ%w`1~x_F%D{B>uB8fD+z=BT|t'
-    'cdB;Y_28~}X?B|VXYVax(pqJt@x=*^BzEo6}%gOY?q7_H2LG0HSFusu4#0imP?l=wf5o4mbXu#uYH{QmkIN|?~`2xn2Hg`ex'
-    'Ix7*e!O#u>m$bg(ORlcqqZ6eOi|78;9u?O~H`T#meVTgu(9O)co1x<hziZdDxKs@+xuqFZ~#R$X~Mac`og*ll*TysnRsBfmf'
-    'Cxx~vKTk8A6;QSQR)8fCK@}T&!RPK4W?B-)Z@b{Bk&tz)<5`O<mk=dYChA8v#RvO}0)d*K7P^*By<_6Tre!sEfD^lSZ3zx?g'
-    'j1g+jC@_${-LzL1dnq;&mU;8o_zu$eoDf@8K?Xjj3tV_KNML=N3Yn3T8S+L4?s+<hA`*Jt_>xe_?`@=l(lAM0T;&>TDj~;X-'
-    'KQA`Gtu+H8N+AVo+klV&1W6HH%}}P3IBF{3S(13ZbOfHrWnJFMGE(i0C<AEHh<rJ_u4I2Pr}<0+i@2v^s31?;vGw?+8*Pf|N'
-    'IuNS%%oo`nhV^Rd-8Ht%_{5@9kLIzp#hzEzseW$ZsDb_JAlMqYr!wN5~TLXIOV>3MwmA(XDq#8s>NyF!WWUnN$9WmSK@g|1E'
-    '{eOn=v6w6^hzGrW4^?Nwd`t?u|K?W=l{5=GD0!C*f7Ms$LRS-(z0=;{B!yN|*23u{X?3$NjrOs3%NI9TnYb+<RNC@%lAmt^V'
-    '?kvc`hYl$DEq8neDc2X(Fk<loO47~!%}OvDy17FM_oE-IL@dds4_dgxd3>Y$m&Z2(>}Gu9sw)GWwd|g%dz{5LT%6+Z&2U!<%'
-    'oB<_9-~Y;DtaRpNFp>X;v3`~ThNPg1UQfU72g0B<cM!Hfs?e72RYAxG54Sde<H{*+2}T5t?<fgi)!+YZxG<XbHQ{vWKfH5;6'
-    'CA%5#IoXOyQ)|Ta1-xMx=ojfQ#+;<}tOH(S+f1Q3H#jmvRyX?=cmOR0h}K-Q%0c9a(&%KU|o^YJ}h`S}adnR7B$&BycLoy}{'
-    '>)=7|0q0T8+9VAmBazH#Mrfl`DxzafOXdl$kGmzG_*OwYmm9=R@B2yR%d&z3v%i*Db8`N3^Xi5jR<e3J!Vx(2ElN}6Sos;@^'
-    'XB%1csUB2WnV>>js_&k9F-_YE;L#t<e6B(Q&rydEMOlZpI$mT{w_<U(4zvG+dP*sk>mKoA-j`2-B<C_gbo($ILF_4mA(cCE3'
-    '8NPN4H)t$j(u`2j5F}!oom@8vRVm*-l&38JgRg8GOVn2qsbu^EQpwH4k6J8^eMc&pWPTbeVQy;Ok9j+wRgk?57|&pbg6mFt='
-    '&p~m68yApBr?H-rVIt2oe`3@eI**;JT0e^Z_2Jpv5N^jwTvBFWlED$$$GWv&MFPYOU2_Jiq6~LRwIw1-=n3Hl~xSd76Z3SjR'
-    'nP;jDu9|spQ}WZcD*;tDe9_2gpnG*8}{nLEUU6RGKy^X@G7z5IK_A+aNA--PLbfw>HuN-t(MEAc^6Sbm{uAUEYYrLk{EWM63'
-    'q#C?BjL$mnJJ+l-ZbD4_s?XCq}wx4a(3P{pKq{^#Q$hTKszPatx>`UK3R<_t_>#2$jXVY1xuu~f1~W5rU*$A?hx^!(2+p~W8'
-    'FP9-0F2tx7m2eEKL_C%t0D)}q@lZ|J10>6RimH$}*PB+>0FuO7#iP`P(&9~XrSjqaQ2S!&ViI`_JyV|{5nzyM?u7EI~Lv~dY'
-    'iAj$_Ru7Fv8E1Eg$2PmtDZ70o5xg(}<E{Q7yQ<l>9LeDMrX?wZ^QE(-B#Z_}Oa|ZoA-kH+0$*#{$>4SdM@T;u*nSS#b&O<o-'
-    'DrT|Xr$oiCA-SjS<IeQ+%yHN)Xw0XvMY3PzO^vJIiJKzo=>w}&43=yoQKK|73kE>yU`hmnAtVvXY~NX??Kf@SfN1W2o+s3IC'
-    'VN0L^8OVjkPfeqgcr>PlGV^mB4V?_$n6=9K>44ENj)435y&6r8Tl3BJS2%!rfuyzyLVFpip(4!7MZYHCpl{N6TkxH7fQrvX?'
-    'g)Y_scUJL|SF<g-&a-(c`EyQV8=T2lV@m3+&tFA)S_T7#D0ZY?-^2RPGn!RFnZ&d!k)rqYU}J^6*~{EZstkqlOrja+bV)koJ'
-    'e7tBBDTr~jJWH1B!!gpOb=J}gmX1AP=8P;xF^5qC{e&>S40+P32i(K%AlEPf@Td=k8X2<~~w|FiXSJuFJo-)gjoeT~I=F9~@'
-    '9^fb?Ib{|+#H5vsAGu%+a4569+-*p@MSv5@pP}g9eN|d$MX1LmI#>}{NX2l}Fp!RQ%ilb-BpLQ{ttxe^TzarLHzLUZ?sv`TG'
-    'bQ7e2cmwVqZue<;%u?Z_SE<fyS`>-?mj(#lVX%<g01SZeJBoS`UTrZrA(rQ6U+s-a`5%yg01C(%S3*vp`u_tux74#ao0T8u?'
-    '<Epxc!w2rbFD^5!?R$9EybswlKR^x1=1oU?jd1kJzErlYH;Vp!ODQkJbO34E`$@T)$<JZ><DX2j|#ox!^Axy6(AsCE;<kpkd'
-    'lWjK6`E$VjY&Q2x};^gOf5cpHmvro}f+RY*++_Y+FAVuP88ZeMF;f7Cf(zKKEelSWM@yE24azj;fxOlpk&4JMlXDZxrUb*4n'
-    '|jXmr1mAqI<@|CRVp&$9o{=9r8<76eLRra0zajoQJC5~;gWX<--{*0f=-~baEK+87H>ooS!9Txr5S3=<$i%qjR@NT=mO?4bg'
-    '1|u6QAQH@pbbtxH8!WOxqB5z7&6Q?`2r`sCRE0(wNhWn{O$M7)_SwFY(k%P4uDjqsK}=_tK5yg*Ev>y?1(!LubPxS&&i-tF8'
-    'xuflY^6gDQ#rzgAXAn?2jfEC2ic$M*&q1wV7i(cOwKh4(Q_t$TV^G5daCOmnl1L_VoSQdvOgsUB|kJ<SPOsoO6v2UP-1l+Z('
-    'm8P<t^E2GT4O=x0T=tC0og~rD+y6HIvOVz%g4%KWrt1tcp2%FYK8kS=3B+9o0$x0(URVF-e`W>m9W&r$z1a>38yT{Uy7OZ7a'
-    '#L>knJWE5ONS*U?`VwTdk`#Wz0#9LxU5EIYu#v_7c?tT`D<91Li}YzLIUZI$!L<AjpHC)!Hdh7x3d+~77QEon1Y2_jVFeFh?'
-    'y_4OUH>%%09enbuLAl9tk6f3W3MoTR3cgn7$C1xw>cqJ{^2yg%b3MKHL)v%SgQOs>65Ed38v{W!Ejx@mGJ-2z-N_;S^{cbB+'
-    '{D-!ZPNS-7Iz8D+-YzpFfLM_N*3y!##A;F$S|PjE^0lCMGTLk<j1~T6E6G>RwvzV$*h=0YMpI7x|7;~cp@g=Qnq}7lJ?Zo9D'
-    '={$(WoYhDvslM6IKwkIaH#bi;kZSu6xdPpKh1K#<H=A0f15yO84+fHIf><G?hGZf(UsjyE14rhNeScp6SX<a#-gY!poH0&tf'
-    'ss&ILv;W6?unNa_7R}3?+~|`jNru{VynyA5bzgvADl2YA2K=R`Q$<wSNBzC9<KUmXyJ%Mw$l8_cUVIP|~NtOh8FE>tIfxXJ0'
-    'Dsf$1vqm2`)aRw3yclzetMAB9Tz^YqVv5^N{y15Sq$x!Z;kH>^Gc32ZF}CE=T2pNDq;X<oPRPdSt{!Y`w?0@$i%Rn-X1pd^I'
-    'Tb3uQSRs!!nD)P2Nja<tn#~)DgJli)<P{>eH|A3OH?0x=*lClMn-%#@TH<Ud84=XvK1l0~d9BS~DAmVJOpc$;@>y$5PX71hS'
-    'KdWVXxJsav&_YsKg0sG>>iJxcZ%ucp@I4JzU13oJab3U3w1SeYZMKtGvQscUw33D}BZnxEOJpZp!swN%`Sz8SxoQQ^5uyM|y'
-    '13gl_WiL{S6tcjj#r4%%6EW6^~P&^F*t`P5sr*;K*<Q{c-Qtmys{!me9kUjyQJSYwUT5|yQ8*u54KC+u)k<L(<)g>MVY?GAW'
-    '&UB*T|=h#tOP6NHZS78ht~OY6Y}3sI{HVXrCRTG=wM$HX1w?b`8+<o+5*whN+ib+soTlVv!AMb3SAx;66$ZD^z5}wBah@l_6'
-    '|dhyp6~D?~v(<1}~3bA0CS5T#g%l2R}hqU^F83_k553{mQLh~l-q+kxJ40na}}l#)wrSS--qNtoXuO5Gt!(rovY_dBXVjY=O'
-    '2`nEys{EsGs=`nyUfFfGAIt|aVG2>K1xV9oo5gUxxFlJU=o?ngC$un2%0^1%MgN4LXH_KkNTLxNoaKB+VL+YPK>frQe+<ntd'
-    '8|=bi=EK5hz{jSSU;TJ9STnVtP3w%YW8}-e#>zFneo4X)U3XgXv2~c3=UBNcI?lgd(^D6=h6(t-qSoIAdjo^<V{lhywH_O;t'
-    '1AX#2kI?<41Rx>-k6U?A%~ihD*_I4l^lb=o`Yp(>4Q{KD*6SiHyHW3*p**5?M-3qA&YK13)caoHtB5meH~wc6Nlo3@Bp2<KD'
-    '%yuprt)s{MxhCn+li#4c{$f3Vk>A3v~8a*rRQ*=Y02NEk|MZ$wXsEIBrRzHTr5H)zY@b8Re2B$ByCepkDxiP)A=ivio6~^U0'
-    'V#4)zTUg^QqqZLYyJC5HYO%ZH>x+0a494h{~-Ov%qFxrz8S0Q6NIES1|=?-z>d20Kllf>oRiKncW`vt0+A2t*dRu~&qGggnY'
-    'mCynQ{A2R7LNTjzk8RFZ#RN9!>h182d);#^j#PX}8gFZpJKi{i!=BzzQl^W3=DXIz&uwMJN=pGpR2Vuk-?D(gUBWo3l>bwI2'
-    'y)G;dfV;Q|37&wG;eO@iq>oAw^wtlcfYN{kDDmgCj(THU@#^0T5@ojf2H2+iO}j`>3(|<o<=<#}gGFXUU4NQv*1~@+xzqoZy'
-    '&y@suGU^qj>)7?zbjExPg{E?Yu)B?_4~ehNQ4;@U|Yv@8|_)|0@YPR){O_cpuLGjzP78utZrHJ^=X4+CkP*`E4rZRE^8V5-N'
-    '517#B6Bc#O$DI9}MAu`lfJq>cRZdb*D(XqE;pl%WXHLi{NUozrsiBC}tZY$NC<qN(r_=U0qZH*7vMi;#9C;xZF+hg6PsbpEO'
-    'vF*f~}W(rPQZswcVjQ$$c%-I^;_-+|S}(&!;{O<oX|bTy(Cisi1fXV2rgdh^oIcs0RI*>=SqSbRsU#kN&jr%49g%)*6l=Syp'
-    '7IUjY`YEI%XEb#kgNbJy@%*|GV(`@(WX54_R{Nk{R&4}J-kLhI|?{?A9;`v>gueKqa(X>F-t$kW!A~A2)wJDFY$YLTfHv^Qe'
-    '_R1OQ3*UMTUGA=|HRv#@geL7+#kn46V-cZ!Y8Lqk(Et}nTNN$ocU?Rd-}1CRVvSGRm*rZMj)y__ESsm4e_@$gLfK}ldAf5`8'
-    'u9nsdwUS;I+$&#J7wp%gAa?rH2nmV)IA;F9vq#I^{OJFI(+b#0Y}=mXSqcMO&w)iz8D$XemN`Dis?=`*G*~;HREYktUl@a+m'
-    '1iO+ih3w9(_*5K20U5*jqnriQ-o;X-{Rjlw!mX4_r0d^sFmCRRIf*%o@#qY<H}tc{~>iM(mblvPYX{n`-Q>*w~-#?AUYR0;Z'
-    '0DJ~Vpb2Hl-psVM}lWRQZ%hE>FFK$<y2yGx}FaN5~+|9Ox=+g(GrnY)EC(=`5?ktqY&ZcrW_n><GFP@~1BERzOpIwg#aO?ZN'
-    '=t=y%30(JqMh5oz3-l4Y#DM;k2UDNZemh>EHALJ7w>4|5Np5x_p5We^K-O<P8MvJwE35CO6!DU5~#~vD1-ah<l3bY|matADp'
-    'Pk9aItNMUnQYrz^_a0;gTqT5es?d&$64-uiX$Dpp74Hj7=n}FbpMucMRG2(d3LAqdwh~uWM=T-wO@sdKR)vB#WyogSuOGbwR'
-    'Oe}IifpofO`GFR<B-?($n0CNy|Q+$;gRAGZ=^x?dH)!V$uUuTS835mjAKTJAlK$!@;2qA%4S{a6sT^z8}`j|ejZmHmTJRnYD'
-    '{Gz2h%9y^n`UvEZmN4C6&XkKjHN7Hg<hB^VL{fN8lb2q*3moRRB5i8C9b<TQEUwYTPgdGwdF|EC*FUOl193{1?fBePd0b_Ni'
-    'JUu5P7??0hrqiRR_BiQ(Sb;q2=d_!1ywKj$9FNit3@7VmRGT~P1s5_1Aea6t0`o>6NDs%*0a?nqgQOmDuxjSk7JHks-Ze_TY'
-    'PV5yx@(h!xn^ShD4H88ko%~k!b5Kh!;^}=g#DV8Zm3fcP75eT`3w&o#<?9vH-p3CGH%GuKvPo3fUQrzr?8IATljU{iubA*J)'
-    '?&+;XEqba{!>Tt-gl-2!Qa;3_BywA}@8W}Ja#g6*aFatYd2^y8l66J`7HS)z(TkdMgj0@nw76@jwsq>8M}<`;R=&5^I=4WeU'
-    '&giTv0_BAg3og7sIMOlr!NYv)5^@JeMHY%;J)JTCFyeo^OJ5k&^lWOz-tpLYp~sbFe<V750?@7v2iM1TbLH&T&(c11#!h|uG'
-    'mC}bIQ(2Gc^J6$}UK5dC)l^qeOG_F&dfPeS!sI7I=40a$6fG3?8vX<9!Ubg=L2X#O_dlh0;Tty1G50k$eqYp7wFb&{>zXy-g'
-    'f!?@64n{dH3sGh3mbaWwYy+-1M|Oi^t24qH~q%N=_JcJwGm#Vt@Pffi30i1~WnN3)EZfylI?QF2tBqt4f@XcMn)Tvt?dc!xv'
-    ';fKE5^j9C(t%^8?|(CJxZLJ@N(6N;`A@5>*JCvbhPk{CSLpSwM8i$c-ww0l9bdrn5|Tz0iZJNMph9kQ%%nfUzN#&z2_{K}y1'
-    '+~{m0vd_m4<6B+q&K~cQ0F`#=AR`u@&5~C9d)6pk$$+)7@YbJ*WA~!b+<ak6flEuRxb!PsTn)7YXdjAl|56;OHXNvbW-ZZ6Z'
-    'HskBPC~3J)H&QM;f_qRS2OyWutX=lYS6`N-xjRsr+O5VUO(6MO@>lKh>54|D>LQqIKQtU<7<>ZRU{bVlH$8_B>ykTWf3EHex'
-    'Tzpmf>x)DAjjfFGrKdN!G%+1|=F}v-TLg9ZnlekkIVndwQfE@rSXC!LDxDG3^pIdl1wZRS8aoi=+>DS@B5U`<(@~-6)^dsSo'
-    '#VNPa|s66d5OW5cUiAa?Y~LhN)7wdNLRz%>(Jk~PhQ5C~O_|J1icZ2?Y}lj93^ZF|yu*of!EN`JnhB=856L^N&=@5zmyWh%}'
-    '**5|#poOS!x5DOcmJK8PdIcSm~$nTZ)$RAL`S>jEI=bUNQ+?NED<m9s#r?7v@nLQbheDuR;je|>wip!t};Ds!-VS!BWEZ#!V'
-    'TBxV40KB;MpUEPnHi{a`zX(Jy62pG-d_XA_MaqQeP$L&vSr6yUQJWcBYVb2RPjg7A*El~9r`U#)HnSqMCk2(M`~FWTi3+R?C'
-    'HjgT9Yw%yH-K)t#G%lLUrlDNR0_4@vu!e}Gs2&}tp^(HP%LiuwmnE-=JVY>h2$Fz`q&*dHW9%-(Z}8ct#xN=r*~`0tNSXL(H'
-    'Jl!kl`f48ae0ZsaKv>3E<+S(+}~jS>QnJaz5(=N`_Og1RP>pDsigiHrt&0R}_Pqro{A`6$frzWI7X^c6)s~l<bugN$GCwo@r'
-    'Nwrr=l_d7LZf2#!5GE50lYM}u{iXt1pO3rcL3@Xjh!jczQ<n1xxhWM^>xf|6=nIF+;Wn~x1gBte(a5<V#p;N^&h`RQA|ij~$'
-    'TPBOjwm>NsAdx@QG6h_oFUYedupbDv0l)#2ePNLB$WTDcmrT|?<_}^w*LjZ14EIWw^D9Wt6c}cYJDE@b&$(ygsUdIk3d}KBH'
-    'mdMU81oB*eBMG3S{eluljqCR~LvV)@%Q`ap-<HSgPCdfEM50;ib`Sl45_aqD<6tHD$lE*V&*KY9$TN;YRQtR#V!j``)4f@VN'
-    'GKzooHglfh8RUVk{j9gMXtyR7y?A@bcb{HzP+UYoOAn%C5SZxlOx_@HXrT}!Q!Y$sf*_}w}V)al(0$$CI^imAz@$<41=O8%^'
-    'c6O0C<O0G%yW}r`o0iEqC$uH!Hzg?)eF5GtG>UEAk!SjHA;My--XBO+%9iqOK#5O;92ZB{OWD=m${97U(zlf|A@rqp@F~z6t'
-    'a2Yx!5$2Dm2ut>FMt+a_#jUhAc<>|Ri9i^CkWB3{qg@xgE!1(axswZ3~Zc7pU#G{oqjcGWje)rY!8Q&k&JTX#NMHF3H_JS0m'
-    'v&@achjICECmW&ZGXC(*O?>>(WO2+p}PL{-XfU_%`IQR_(`9cOIl37WjF_&%!!}pj(E-b*Q&a%gySgpPAl5upi8JmCaV@fQ`'
-    '%bVTTV02^w!f@#i!FuoB!)JRdJ!p(8dk!N4W7(Z}9Hb?82*k7(|El=C^kn6+6&wUxq7#{TYGwqK<i!{YE2f7PcKeNlYQhh7d'
-    'B%9Q?B+oxV*T>j3CZb_SdZ=+S3e9hE~Ym-zQ*h&ROjGb@F$Y^&>7jpyx@$qb`sF0+}L4qTnxVN)U4T9NwJ4FTUcpQ9Comh6z'
-    'p31tk5jg*s;%^zVS*#@6tmnvAiDPZWg2@ke}7KB=WYN8yl)$np%RkYASH!v?!dzfwPD@l1zoI>qc5txH5v65BzA_Vo4<>9B0'
-    '8K6T^5?_v4``Umt>o<E6Tk49h&r(jY?dTGJc3Wg&3f0Un`Dh)>w*VTOhBuZMg6f|21l+87Mf>pTBv0nRrFg$u%1iEEM)tR(p'
-    'QI689XKamev@2c31M(W~uStN7jpTz7!-EMW<Su07b#PYa@pep-5eS5!+3LUJ(n(pu^(gJ5d+ifoK-J?P+-Q%@al=L0pj3Ilq'
-    'M3z&=YcREDaFDsP(B0D~*_yDG_At&{IVH}MGga2v5IsC*qA?&Du9M7}w302nZt>k6F2k^3(ghkB?<2q&@%b%`syLRy^wPuQh'
-    '7OUJ{KO%{Uc>~GP6&1qhkuBl#ta&n2g#Os3`aFzBq$|@f{<SSl3h(%nnVVbJe7q^&jq!Z6}G(}gqCM<;6OcZWP*bN-KY`kn<'
-    '=kxz=Qs_G7F?lT$qs2jEg6frfd=5zQ#Fi)}<{KL};nox|SRyx5p^2IfpKM9?nc6SN;O?)4j&m=q)p;KZSPTK1PIscjy<F%K`'
-    '69v;{a#qRC3MGxiMU8azYU9Ea{or$L?X2_yj}c-p&*#C=j`Kh-SH+c7rqTs!W;JBrV607IW4q<-BV21nZ3*05tx_=0k|#u1?'
-    '*z-f^t+TxXW{P5^#Nba6|^Ieb(M!H#jd!1+VO{P1=Z6%(}&Br><jRqF7Sa+%RxZDaK;yVT2y;X3qlB5fG=3@bqI=L-;rcx9l'
-    ')wYc$JE?JNe+1o6S8BUa+2(8xB`JYpYMeW_+}^9CQYU+F-Uaa`yWU1GJ-|^MGAK6nLVQNpEIDM?lo{3M0{8l$H<2ecZ1OJwB'
-    '_~r4_<T&W?N;+bMRKpn@inpc@D{lvp6{fU|LIJ!>%E-wy5FLMCeGOkCSU0va>p@PkBfauZHFHI|H!Vxd)%RONkk!g@Hp?=6N'
-    '3*2+rfPO;1G_0vfuE$c(hD7pXHW2NW}7&Wn$atZa@o3WSmgqRm|DIV+<B0R53cCXK;fS6&JD3c9B#if;T32d3~q%CEJPWsfV'
-    '|GYJ}((`I22{7i*PgvZ=Nd)KgMt<<3UAv<KOk0SEP(Z26tq@}V0Gs@JG;u;aY1F1U~_*?Za9fqu80(fRD&q7R5e36qtgE}Cz'
-    'Z=FB4E`MS%7JB>C3D$_fcm~V3PI7woQNqN=^xUp=pdVdLc?)BL)+jf5w8XnL0po6KE(OAE&25D30&y~h{{yXXc(BX(8uhr9!'
-    'v9}gL$!i%~i|9PqBD~E2?1k4Ek&TouNrNMmmozA|Nt_t8A36=Q(~glzd$pX(>HA^1Jmgo#7Bt^X@seNhjeS)yc+%{AFjTUV{'
-    'u71Rkk1NVnAn<<T_wccT>5=-3xPPljmz@NQe7kwW8`CGr`bVDw1l(<QgY~Z;|$*2?71DQR1CLff5b_bpZ+b82exTFx9d6{Q|'
-    'JoZTCX^5(9HRa`?lrAM+7gT<pps(v=Vo=12QKe8a3PWcMMZ3!|)RagJ03a&PtDAWcNBc_KbE$z=H$YE{?f!v_w2XFk&woJi3'
-    '!}wT7;H`bthX+2K|-YQjcfx?y$JzyrF@?<x};EC>2Zm{jKxjt|fAqmfa*CEJZ9U?u2NX!g2kJ;rQJZblR9E!HGh$u2b7;ol|'
-    '}U#66e2f<1t+iZ4G-77fygVOA=$IAFgX%Z`$VG<>KP2B&!?(Yc2`@_&zVzbK9$j9hEWmm(J%Iu+A_u3J4T;uNqjwz?TH<P+O'
-    '7Zd@`kfX`ONbV9Ap1NOPYqpV>rHA}*)1*91Myy}ypXeo;O)_qf*vdtqaz>&nO4a(dv*By0W*d*|I94Q~Ww@+DStFzYTajrRi'
-    '1ioVypI76Rv<4SmLw6Ec;@y(rw|2%A{DdDEjBc>{_%*0DUlws+_pzJ*Iouaa>SN<9ae7CkUqDf?zCBM<y6uJ81*I1Tcf+*#Z'
-    '4lxrO$t9C0JI|0TKr(^Bj6RJ+6NTI4O3YS{7)P?p9q>c73pUfKrfaE}4`JZinl%xNIyZ8oa<n%-=RGOA{p_VW#Kcdwc~rBLW'
-    '<Hk?CS9-a8;`CHLzv<|DwNUBF9dOPH|k@rUbv<N!xv?<{e;(f=Rd`0?(JMIM`7iH78?sdJi&)gjhKupj+r{=TvuuU2<OQtz7'
-    '<Y+uR9E;IT{Oca?;zwRu#Z75;4AhVW-JAnIYm%R{daZ8TDE^q7BL);z7axmyvy@wnkbKsDJNH8AfYOFaLmNXb&u~9&Yq~b>{'
-    'xL08e#(A9*)_pYGWrnKT8ZttOMGAoDBM}Bo{pbNC5?FMZ`_G;Dv@B&2c2b=aL%VIdb#CyIT_w5^`L}3MX=jI;ZrvsR0VS4!w'
-    '?{#1Jo<@>leY{d;}va8ljAfN#c6e#T+v<}9-?PrVVqY}C_Or`!+M4^D^Bc=^MkiyVbVZ(CeCtwTK$j#ep>s~`k8881vP}|G}'
-    '*B2AQm!d9+^BVNhS03>hkmjqUwBI@A;T>gmeC2CG9~G9`n@bUDO^sXsWRDXw>6uN)wBaCv>VY&W%cN$8@jadG|)R-#L&-s9C'
-    'esSZii0&$8<{8}tSflw?u!VzGX<>V;Ld_w8#t^jq!w<{hL)<~p9ixyR{6G+%1AI4AP=l3h2W3w2bwHSdWGvO#a0dL1}qwM52'
-    'WEG(KHxmeVL20S%6ad53m5@pz)CbwzuHzKzi`8P%085{`N=2_6!v=PSnYRy?43$1|3GB_p?L~94G2Rp$FYQ85`=}S<W;)CVP'
-    '2Ai=Y>O#d+Pm}YkoA>mc&&^O`)52pE+W&XU5=+Tk5-9Y;?drz);RSE4*fuF)oX`2nGe#*4Oju&5X9k(K&5iRZMv<r&v}$GmN'
-    '#QD{Lwz2NKQdQ_55B<*f?n=e&Im9+Y;FF8=DvwV&}B8BtXF&*PN3{fj~9E|{NNzJbr)(~OB4EXeSuAySbbNSzSgh|27G-(%?'
-    'D}Ptmf$GP(I;0Hv1Es4K-S4n|YIG*hqiGC~x-Z-gj#m(dAfwSLWY;8|Nj?5j#}GJ6E^dhxrWxi+s7Pv)gry<eWEc-aMbwPXA'
-    '$?$EnO?$bn$n_Bh?fYKp(yIfH{km?W<$m&BXNED5LF`tE4J{WH9&k+-q5LtG}lfzvqeg{afF33CyREJRU;Ff)1_2bYZVuAj1'
-    'Tp&cIH2xP;|s`e0jJE0`oU6HY}O~Q=x!y2G;50GeI{|P00dXq&n>_>w0MX{orS6h8U$(~}<jPoXCWAb~Wuq=1TSDX=0!ppe='
-    '9_)R{A$LTIzFFH#(+%_-7uM3uT!%B{C3lD-hq~HvMmW+xFuB7j0){XT{W5Q@G7y6lb*ceN7WS_Hn;#WmHJ*EBle8h98Jq#n4'
-    '0@=}!h|2{lC|p^y3@3l4dpMngT!*u{bz%zDp`eV|HVqim*_fVhZ(5`XZ&!xj$=*xp3^9Rjg+MP_LYqD4WevaPdeSY=nuE+7+'
-    '++@`tz~u!M5crZzsiK=bDU!4(TqkKypCOi)@@fv=Zaz<CU540vp}otWxpB*h@}1!VRUq&s#Y$oV@P@&dnwRZXMS8Q)j2M_i&'
-    '@hkhvGfu3o(&C~~K}DXZ+HQLAB()1z*krslS<_snSBS=#*#i8_7kb_dou<A4%LNdxbSMgrnptJs{jPL{Gel*l)f^kke*{ho$'
-    '+O|txAB_k=P&2=B68kSMv#CR#Em=nFZah^W#);;n|_U9Xo6*89G`f2ps-QFLpO>I?BwF|Q9Iu)lRzM*8ZSu{p0@+hY0=#M;7'
-    'WDQnwqLifHe<y>LCW^XQE0cf9o)kYCI;HC7cV}P8IJJ_P)jpdL!S_gu%fF!{JZe1FtCKJN(>VVU$bT5;dos=^GzcbkpURlf@'
-    'Bhm<KX#0=OY%Yup*87MWc6j7cM9xO`exk?BL{BueH<uvu#!HkKU*p*@jl6xvhTLv_3?s|X&q2o$`wSb6Qd#+osIJz;CSN-oa'
-    '-cwltz=N!lnRi8)uWf#KR2tz8PadUq>_C_c~MiludrTD*Q?fOhS^KiKrOx@X%oE9Kd6dCNntmj5xWV$L=0aZH0$yn`fuKw30'
-    '8Eh1II2{!WdxIF=Th{|<2K#|mBhwDYIh79dZpB-FIFWmlct%%$<z;w_V=7}_ShMh63{9zB*7NVLbR;3%T?C7d7cOv2!h5h>%'
-    '*zT3(OK4U@2sM^a%52L9xNB<a1D3OUnh3im}LwlTQbMd=rYuL(?r^HI`ai3*&U}zrC8k9)v11FTo{g>Sp9dpb4R}D^_R4~4b'
-    '^U|5lbsOnvQKN2P`~JZ%;;6<t`)e~gDuYdxxWkv?<rVk4XiUDKWcCPnjy7a7H_9Zl*g;29PNNiH^g}CYJ)EK_>e^~Yc#92my'
-    'rOPyy5GHyPV8{T+TL1;$;u=T9SlPDk*eJ*$|R0!_TFlq%@~%Ep$wt{0-K|LKGPCawu-BzWQ{#-i&~G46l}~itifaTiVAI2IG'
-    'q3hivD0F-u(%U`TD-Kew#gJXK+N`#(6uJOFiX1d@$Tb_NDr-0B5&1(0p#VWLX1X_K$9TEV3GBP!bKHfZKldl<f9v*5~vECBz'
-    'Nwsn|$qDozg4)+)EW{ZlU}QCVdwE2(59PhbBhWuone##b}%x7V4@MWc4L&y)^UQndk8)80G!JDr4YR&u02I4gW#!pDt5to~*'
-    't;}<J&f7?Wi633E#1vq}3(fG5RZx>U_NXg*a$o`$k$lm*hnRFwc8})_3N^m;vaUMaW9kiEW?Jsj%u8X;t#JtndkrFjH(dY9e'
-    'AGw$4YN;)=>-$k35S_?EMT(jZB->K6j~;nvOL)0%l2X8jO)ZkalzDo$2V!kix8r<7D%X2M9$E>TBF8<jzkyh#vnw#EiX2`3d'
-    'R9wDG%VpE#bdj#R1?rMbW;K{8CD}1e7o6I8`Hbpl|BXgI!T+pwUW$Hwampxf<<_ZM>Tk%>yZn--%wI!L~?-kZ8#Q+pIIvr9*'
-    ')-&D^b~^;Ur80T{An%p_SZdBui}sX$<vl7JA;1*ij9%Wh>ne+4ZBkEi$k3LC-3xuL|2L4kc~>I^upUx<U8H2hBfO2dLuAr{T'
-    'J)*(N8&sg=l#JqZ#YV^Ex_(OBn99pNvxtAEcUDW^STS1<1SGoPDGKrqgSUvBnSbCc^1?c`m9gC?OZWY_zL+x1Rul9DIdT5>%'
-    'nl)SYPV_h2=qrz8V%al`|-D3?)(rq6U-9%Kcz_A7k!z8P>pbZe4VVuvMgoA-WYSn<{i!SbRK4DkXXz|s|IL}sxTU^}-6h^-i'
-    'P#K&~O}DFc@AYrE9c`Yy<^k!SzH7XqB>@m%(RD)xmfrMev+2F=`*)jxZNS8I>~=;0JOk|K2wv7MIh^xyY9&0`6@BNUTPPiLM'
-    '>6<DOS~~37UQ%d!+DHIvQ1s%)%)l$&eIaIyWKwK?#LF((`J@Tr!7uO@Lp*w<M9US<Cp6`65#AHkeadKq#*gT1}Ax1c!Gt>uG'
-    'X%E?bGCkO7qnwz=(4AD5Ya?|Ia1^VNr|n2Y45XUHFAVUzNc;Pozq!i@`jO#|t}56x@!Zv=3LV?;0Fzgd;T>82e1=FwPHel<J'
-    'o0JD2m__aU_89QJO8Cg0yhw)S6<xy=8&8$IXIjKGc>oG90mU<5YtBZXu2gLddg)=I{a<n~?!DE+L_H#+;gT>l6tVO#l!?dfs'
-    'E3=yAcmtHHoLAvwBD+MnjH{O;Qaw$@SmbkWUMw=PxB5lK5h0>$-(a!%kwYsChB-IKS`@7W+*=w%sA`O?@oob7%1vSjS?BNr='
-    'T&`_){dR*#Q`i}&+}@s|#)5vA?`#+{tE}5yTixC8Vojb1CU3Xv+)91+Kv;jlKOL*D!Q=bq8o$c)hrCm=X>f{;ejC)}bh{>9G'
-    '+*jJpyVl2c7=YFV(q~)e$yIVNLI5L9X#cz;JHAI#~-wY`IwQrA09ijc{<W(**L(6*-A^1Rt&Ww0vykRxXkN^nbCL8(4)O<#a'
-    'k;$txBSOn`@fXOI$TEca+`fHKU`nw`oe%hCE_HqDev6l=vC0YlH*M7CQS?sBxZpiAHT{?cHPdA-=2x5A}O~);WtzKP76o>Cs'
-    '1-E_&p91EN$->*9;mtOH$Q#&zny+GxWec55ZC_6TNe*$o*H9?iIYnL7=gqN6)ni-##iTQ0FeSU=D7d+Ap^<CF4^SQ*Zg{K)F'
-    'g{QIjR<5%A#lU?Jf$ad>}`ASY!(&cEuHolSrHaO=tzum51ND_c`RO_F4kUe<(@cWSu{iB-iEa!`S{5A+*<4?<JcDs&bb_$h$'
-    '`$~QlBDz*$3)L&uqk{5!H61vPn&%-G628K?Y|7x|!xufJJF?q84jVRkW4m1~A9`xlY~|wWXKHZvO8-=51b5GD^I}9pM&5{<F'
-    '6BVL=$>p@pB7aO+phMfuf*3twb){Az1b`+QIzP00PjrHt~ecpH8@QVrPq9-u;JFWxKa;bC}izFQ<H%sXTvDR8iK)=hpPYPZO'
-    'mSp?OB_|e08x#&QbGYU2$;Y=u5NBjYqAFhRNW@g9Zl=m{3V`ZGx7ydQ*!?|JD-l$;*SlTUX|OUq9j-4{&x%+H`P)pZlgt#y6'
-    'BmuByv5IMF(JpNQ~xe6yF;_8!=|Am*We8RuUY|3(9^gu*Jj{uST6Sjp}yZqmnp1~@Zz0!akbx>RL%*;gI6D&)8GP%Bj3E$WR'
-    '-jXN`?RDfbfpYd3;IPW8%#PrHsk9-G%gf{Q>>onr9Ol6l9Pfthf=`~D(sODy6QgM10lCuUU@zwOLdgq|sXFl^sAAB5M(c<um'
-    'cLSaGa|vI`%;z4UMX$yg=smEZFdtr#ENX4;I<ED@>bpv+lDe?PDIV;Qb{%I1c^wfMOrvx|TT0))LfMB`oJz?^=05KO6+P&L$'
-    'GuKJz3pTr<K0ande0jibRH9>U4dT4dFRxU+MrjoAX8_Yc6Ek*UCp7Ibd~-kyW$KJ_ASzu%1~Kw{)Otd`YX78rG9F!FDMcHt+'
-    'Yk|K284z%y-?w^MMh)myc$1^vl%Jvv)<Fo_DV82=utqbse7CyI#7`43f3pxV1KFFEr3gmk)fojU~m#Y4nIaRgR^3D_8`wuX4'
-    'U2=*jYE3+s<MSxDTq&7%(92|}=vuWYWcII}>}b{ygc`u;|*@m5Q%l*DSRps4w2!C(DK#_n&n`xekEZxL)N%6<Dv0u&R8OI?d'
-    'zWg9Q!JXOjr#{n5uw(tFqxR&#Yap5bO?q-XIadCW9w{)x>vAxsH!|cI*w&M)HejZ+7BuL#EzbtBOLup<%tbQC6X@^%t&uMR@'
-    'xI1xL7d0_^sx5s21x|@brvQbEZnh)+BYr4{RYj*+w7W0KtBF*XKi#e#GMh_YQ_F5NjP{gc6N|U6BnX8G7JR#&+g%<tIFY^as'
-    '03Y)_3<|YU7GEzxbx*JVdzHd9C|$$I#sotdDc&pqig5OIKO~ocI|pJ+eec*T8pELvrg@E@D!dH@ka({t@^fBbX%zN(f(~~ur'
-    '^a$^pA?Ix01^iwG9Ppm^=mDMYNq58%-CK@#rbG3-$WTIG=a{dPagVG3Boxbo~t#L^$iS=5XnH^)jY%h0U2Wjx`2oHj5)iW+o'
-    'P0?va|GxoFRaKaCEwT|PF(VH+LN$KfkUabFMj;!orJZZed7CH=eSUo!hkZW=FVYgaFpq_fX9&*_~g^7Fl-m@aB?j`O%^;WQg'
-    ')v(E5d>gl~*O_G>jH8{HsuB3K=oYCp<3W>hfv(NFz;T7XNyuu~?<M0aB;1uht<^t;X;T6)4Iz)*K6pL`8{TmxHuE$t+XScs<'
-    'aE905SoAs2+Eov)u-dfHO60GO^R62lhgVov*dH}G@~**|Jj08TU>r{LRfBUoKsyIwt0qmZq6JKC{ndW{i<Kw|c>4NpMV^VSC'
-    '{>YR;soAf-@9L|MDxKqSpUDEgX4N+IDS{ZzFucCUws+pwU|&33B@^KXh^GIreIK%XOw<&gO@L4Oq2%!{uBYH=Ck#r(x#NA%r'
-    '1Y|;OH6hjY)wS=gWF;Y;BDrr>{ibB|Je{5gnNYlJ+6VhgYzv%{IH<ha}s*o8zA~IA^oNeRu`&@4pYP*pvF}@QQIBUh%HM>9z'
-    '{~IJ`pA;T0neuW*-{cPailyke%qEAHQiSNsp>m7#9'
-)
+ZAM_ORIGINAL = ("com.roblox.client", "com.roblox.client.vnggames")
 ZAM_HTML = r'''<!doctype html>
 <html lang="vi">
   <head>
@@ -242,6 +41,7 @@ ZAM_HTML = r'''<!doctype html>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <title>Zam Rejoin</title>
+    <link rel="icon" type="image/webp" href="data:image/webp;base64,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" />
     <style>
       * {
         box-sizing: border-box;
@@ -702,11 +502,53 @@ ZAM_HTML = r'''<!doctype html>
           flex-grow: 1;
         }
       }
+
+/* The chrome uses ink and brushed silver from the supplied crest. */
+html { background:#17191d }
+body { min-height:100vh; color:#20232a; background:radial-gradient(ellipse at 80% 0,#303238,transparent 57%),#17191d }
+header { min-height:78px; background:#151619; border-bottom:1px solid #404147; padding-block:13px }
+.brand { font:600 26px/1.1 Georgia,"Times New Roman",serif; letter-spacing:-1px }
+.brand img { width:48px; height:48px; border-radius:50%; border:1px solid #9e9c98; object-fit:cover }
+.env { border:1px solid #505155; color:#e2e1da; border-radius:99px; padding:6px 11px }
+.env:before { background:#d6ba80 }
+aside { border-color:#686666; color:#f4f0e8 }
+.step,.credit,footer { color:#babbc0 }
+.step { border-color:#393b41 }
+.step.sel { color:#ffdfa1 }
+.step.sel i { border-color:#e5cb92; background:#e2c683; box-shadow:inset 0 0 0 3px #292a2d }
+.step.past i { background:#d0c4a9; color:#282826 }
+.paper { background:#faf8f3; border:1px solid #b9b5ae; border-radius:18px; box-shadow:0 18px 45px #08090b38 }
+.hero { position:relative; isolation:isolate; background:linear-gradient(116deg,#e6e3da,#f8f6f0 58%,#d3d0c8); border-bottom:1px solid #d2cec4; overflow:hidden; padding-block:clamp(25px,4vw,44px) }
+.hero:after { content:""; position:absolute; z-index:-1; inset:0; background:repeating-linear-gradient(120deg,transparent 0 23px,#fff5 24px,transparent 25px 48px); mask-image:linear-gradient(90deg,transparent 60%,#000); pointer-events:none }
+.hero h1 { font:500 clamp(33px,4.5vw,56px)/1.08 Georgia,"Times New Roman",serif; letter-spacing:-.045em; max-width:21ch }
+.hero p { max-width:54ch; color:#55565b }
+.eyebrow,.num { color:#775624 }
+.body { padding-top:clamp(18px,3vw,32px) }
+.choice { min-height:126px; border-color:#c6c3bb; background:linear-gradient(140deg,#fffefa,#f0eee7); box-shadow:0 2px 5px #25232309; transition:transform .18s,box-shadow .18s,border-color .18s }
+.choice b { font-family:Georgia,"Times New Roman",serif; font-size:24px }
+.choice span { color:#57585c }
+.choice .arrow { color:#82643a }
+.choice:hover,.choice.on { background:#fffaf0; border-color:#998156; box-shadow:0 4px 14px #58482016 }
+@media(hover:hover){.choice:hover {transform:translateY(-2px)}}
+.btn { transition:background-color .18s,transform .18s; border-color:#b7b7b2 }
+.btn:active,.choice:active {transform:translateY(1px)}
+.primary { background:#27282c; border-color:#27282c }
+.stat { background:white; border-color:#d2cec4 }
+.stat b { font-variant-numeric:tabular-nums }
+.tab,.pkg { border-color:#dad7cf }
+.events { background:#eeece6; border:1px solid #dad7cf; border-radius:8px; padding:10px }
+#pending:not(.off):before { content:""; display:inline-block; height:.75em; width:.75em; border:2px solid #c7bb9d; border-right-color:#584721; border-radius:50%; margin-right:.65em; animation:zam-spin .8s linear infinite }
+@keyframes zam-spin {to{transform:rotate(360deg)}}
+@media(max-width:720px){header{min-height:66px}.brand{font-size:23px}.brand img{height:38px;width:38px}.step{background:#424449}.step.sel{background:#e1c58e}.step.past{background:#a09c94}.paper{border-radius:13px}}
+@media(max-width:420px){.choice{min-height:auto}.env{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+
     </style>
   </head>
   <body>
     <header>
-      <div class="brand"><span class="mark" aria-hidden="true">Z</span> Zam Rejoin</div>
+      <div class="brand"><img src="data:image/webp;base64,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" alt="" width="48" height="48"> Zam Rejoin</div>
       <div id="env" class="env">Local</div>
     </header>
     <div class="shell">
@@ -870,8 +712,8 @@ ZAM_HTML = r'''<!doctype html>
           "Open the full link printed in the terminal to control this session.",
         ],
         offline: [
-          "Mất kết nối với tool local. Kiểm tra cửa sổ terminal.",
-          "Local tool disconnected. Check the terminal window.",
+          "Mất kết nối. Mở Termux và gõ zam để quay lại bảng điều khiển.",
+          "Disconnected. Open Termux and run zam to return to the dashboard.",
         ],
         closed: ["Đã tắt tool. Bạn có thể đóng trang này.", "Tool shut down. You can close this page."],
       };
@@ -897,12 +739,13 @@ ZAM_HTML = r'''<!doctype html>
       const back = () => btn("back", t("← Quay lại", "← Back"));
       const section = (str) => '<div class="bar">' + str + "</div>";
       const note = (str) => '<p class="hint">' + esc(str) + "</p>";
+      const zamOriginal = ["com.roblox.client", "com.roblox.client.vnggames"];
       const fields = {
         dpi: [
           "DPI thiết bị",
           "Device DPI",
-          "Mật độ hiển thị trong phiên. Khi dừng sẽ khôi phục giá trị cũ.",
-          "Screen density during the session. Stopping restores the previous value.",
+          "Chỉ áp dụng khi toàn bộ tab là clone. Có Roblox chính trong danh sách thì giữ DPI hiện tại.",
+          "Applies to clone-only sessions. Selecting an official Roblox app preserves the current device density.",
           160,
           960,
         ],
@@ -964,8 +807,8 @@ ZAM_HTML = r'''<!doctype html>
           (opts.tile ? "checked" : "") +
           ">" +
           t(
-            "Xếp cửa sổ từ trái sang phải (cần ROM hỗ trợ freeform).",
-            "Tile windows left to right (requires freeform support).",
+            "Xếp cửa sổ clone từ trái sang phải (cần ROM hỗ trợ freeform).",
+            "Tile clone windows left to right (requires freeform support).",
           ) +
           "</label>"
         );
@@ -1096,8 +939,8 @@ ZAM_HTML = r'''<!doctype html>
               "basic",
               t("Đơn giản", "Simple"),
               t(
-                "Chọn ứng dụng và Place. Tool đặt DPI 700, xếp tab và theo dõi rejoin.",
-                "Choose apps and a Place. Uses 700 DPI, tiled windows and automatic monitoring.",
+                "Chọn ứng dụng và Place. Phiên chỉ có clone dùng DPI 700. Roblox chính giữ nguyên hiển thị.",
+                "Choose apps and a Place. Clone-only sessions use 700 DPI. Official Roblox keeps its display settings.",
               ),
             ) +
             choice(
@@ -1180,8 +1023,9 @@ ZAM_HTML = r'''<!doctype html>
                 " " +
                 t("tab đã chọn", "selected tabs") +
                 " · " +
-                (advanced ? opts.dpi : 700) +
-                " DPI",
+                ([...selected].some(pkg => zamOriginal.includes(pkg))
+                  ? t("Giữ DPI máy · chỉ xếp cửa sổ clone", "Keep device DPI · tile clones only")
+                  : (advanced ? opts.dpi : 700) + " DPI"),
             ) +
             section(
               btn(
@@ -1294,6 +1138,7 @@ ZAM_HTML = r'''<!doctype html>
         $("msg").textContent = key ? m(key) : "";
         $("msg").classList.toggle("off", !key);
       }
+      let zamLastStep = -1;
       function zamDraw() {
         document.documentElement.lang = lang;
         $("env").textContent = snapshot?.preview
@@ -1316,6 +1161,11 @@ ZAM_HTML = r'''<!doctype html>
         $("title").textContent = titles()[step];
         $("desc").textContent = desc()[step];
         $("content").innerHTML = zamSetup();
+        if (step !== zamLastStep && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.querySelector(".hero").animate?.([{opacity: .6}, {opacity: 1}], {duration: 200});
+          $("content").animate?.([{opacity: .25, transform: "translateY(6px)"}, {opacity: 1, transform: "translateY(0)"}], {duration: 240, easing: "ease-out"});
+        }
+        zamLastStep = step;
         zamMsg(lastError);
       }
       async function zamApi(kind, data = {}) {
@@ -1672,7 +1522,7 @@ class ZamDevice:
             if not ZAM_PACK.fullmatch(pkg) or pkg in eligible:
                 continue
             cls = pkg + activity if activity.startswith(".") else activity
-            if pkg != "com.roblox.client" and not cls.startswith("com.roblox.client."):
+            if pkg not in ZAM_ORIGINAL and not cls.startswith("com.roblox.client."):
                 dump = zam_root("dumpsys", "package", pkg)
                 if not re.search(r"/com\.roblox\.client\.(?:Activity|start\.|Game|Launch|Roblox)", dump):
                     continue
@@ -1690,7 +1540,8 @@ class ZamDevice:
         original = re.search(r"Override density:\s*(\d+)", current)
         self.density_file.write_text(original[1] if original else "reset", encoding="ascii")
         zam_root("wm", "density", dpi)
-        if not re.search(rf"(?:Override|Physical) density:\s*{dpi}\b", zam_root("wm", "density")):
+        observed = re.findall(r"(?:Override|Physical) density:\s*(\d+)", zam_root("wm", "density"))
+        if not observed or int(observed[-1]) != dpi:
             raise ZamError("densityError")
 
     def zam_restore(self):
@@ -1890,6 +1741,7 @@ class ZamSession:
                    for k, (lo, hi) in ZAM_LIMITS.items()) or type(config["tile"]) is not bool:
                 raise ZamError("invalidSettings")
             self.options, self.place = config, data["place"]
+            self.clones = [pkg for pkg in packages if pkg not in ZAM_ORIGINAL]
             self.rows = {pkg: {"status": "queued", "attempts": 0, "launched": False,
                                "place": overrides.get(pkg, self.place),
                                "changed": 0, "cursor": 0, "confirm": 0, "protected": 0,
@@ -1908,9 +1760,10 @@ class ZamSession:
             row["attempts"] += 1
             row.update(cursor=time.time(), confirm=0, protected=0, missing=0, netfault=False)
         try:
-            tiled = self.device.zam_launch(pkg, row["place"], self.options["tile"])
-            row["tilePending"] = tiled and self.options["tile"]
-            if self.options["tile"] and not tiled:
+            tile = self.options["tile"] and pkg in self.clones
+            tiled = self.device.zam_launch(pkg, row["place"], tile)
+            row["tilePending"] = tiled and tile
+            if tile and not tiled:
                 self.zam_note("tileError", pkg)
         except ZamError:
             self.zam_change(pkg, "launchError")
@@ -1933,7 +1786,7 @@ class ZamSession:
         alive, event, row["cursor"] = self.device.zam_probe(pkg, row["cursor"])
         if row["tilePending"] and alive:
             try:
-                ok = self.device.zam_tile(pkg, list(self.rows).index(pkg), len(self.rows))
+                ok = self.device.zam_tile(pkg, self.clones.index(pkg), len(self.clones))
             except ZamError:
                 ok = False
             if ok or now - row["changed"] > 8:
@@ -2013,7 +1866,8 @@ class ZamSession:
     def zam_run(self):
         last_metrics = 0
         try:
-            self.device.zam_density(self.options["dpi"])
+            if len(self.clones) == len(self.rows):
+                self.device.zam_density(self.options["dpi"])
             while not self.stop.is_set():
                 self.zam_apply()
                 for pkg in self.rows:
@@ -2087,7 +1941,14 @@ class ZamHTTP(http.server.BaseHTTPRequestHandler):
             self.wfile.write(raw)
 
     def do_GET(self):
-        if self.path == "/" and self.headers.get("Host") == self.server.zam_host:
+        if self.headers.get("Host") != self.server.zam_host:
+            self.zam_send(404, {})
+            return
+        challenge = re.fullmatch(r"/instance/([0-9a-f]{32})", self.path)
+        if challenge:
+            proof = hmac.digest(self.server.zam_token.encode(), challenge[1].encode(), "sha256")
+            self.zam_send(200, {"proof": proof.hex()})
+        elif self.path == "/":
             self.zam_send(200, ZAM_HTML, "text/html")
         else:
             self.zam_send(404, {})
@@ -2140,7 +2001,7 @@ class ZamHTTP(http.server.BaseHTTPRequestHandler):
 
 def zam_prerequisites(device, report):
     import ssl
-    report(20, f"Python {sys.version_info.major}.{sys.version_info.minor} · HTTP / JSON / zlib")
+    report(20, f"Python {sys.version_info.major}.{sys.version_info.minor} · HTTP / JSON")
     ssl.create_default_context()
     report(40, "TLS · chứng chỉ HTTPS")
     if device.preview:
@@ -2164,117 +2025,254 @@ def zam_prerequisites(device, report):
     report(100, "Hoàn tất kiểm tra và cài đặt")
 
 
-def zam_splash(device, animate):
-    frames = zlib.decompress(base64.b85decode(ZAM_FRAMES)).decode("ascii").split("\n\n")
-    log = collections.deque(maxlen=3)
-    progress = [0]
+
+ZAM_CLEAR = "\033[0m\033[?6l\033[r\033[2J\033[3J\033[H"
+
+
+def zam_layout(cols, rows, pct, logs, remaining):
+    width = max(1, min(68, cols - 2))
+    lines = []
+    def zam_line(value, color):
+        lines.extend((line, color) for line in textwrap.wrap(value, width) or [""])
+    if rows >= 13:
+        zam_line("CẢM ƠN BẠN ĐÃ SỬ DỤNG TOOL CỦA CHÚNG TÔI", "1;93")
+        zam_line("Tool được làm bởi: zam2109 và anyne", "1;96")
+        zam_line("Tham gia server Discord: https://discord.gg/EbxdTtEvht", "1;95")
+        zam_line("Shop chính thức: https://zam2109shop.vn/", "1;92")
+        zam_line("", "0")
+    zam_line("All Done!" if remaining is not None else "Đang check mọi thứ cần thiết để chạy tool…", "1;96")
+    slots = min(32, width - 8)
+    if slots >= 1:
+        fill = pct * slots // 100
+        zam_line(f"[{'=' * fill}{'-' * (slots - fill)}] {pct}%", "1;93")
+    inner = width - 2
+    if inner >= 4:
+        lines.append(("┌" + "─" * inner + "┐", "90"))
+        for msg in logs:
+            for part in textwrap.wrap(msg, inner):
+                lines.append(("│" + part.center(inner) + "│", "37"))
+        lines.append(("└" + "─" * inner + "┘", "90"))
+    if remaining is not None:
+        zam_line(f"Mở giao diện web sau {remaining} giây", "1;93")
+    lines = lines[-max(1, rows-1):]
+    top = max(1, (rows-len(lines))//2 + 1)
+    return "".join(f"\033[{top+i};{max(1, (cols-len(line))//2+1)}H\033[{color}m{line}\033[0m"
+                   for i, (line, color) in enumerate(lines))
+
+
+def zam_splash(device, screen):
+    reports = [(0, "Khởi động…")]
     def zam_report(pct, line):
-        progress[0] = pct
-        log.append(line)
-        if not animate:
+        reports.append((pct, line))
+        if not screen:
             print(f"[{pct:3}%] {line}", flush=True)
-    if not animate:
-        zam_prerequisites(device, zam_report)
-        return
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        job = pool.submit(zam_prerequisites, device, zam_report)
-        start, tick = time.monotonic(), 0
-        sys.stdout.write("\033[2J\033[H\033[?25l")
-        try:
+    if screen:
+        sys.stdout.write("\033[?25l")
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            job = pool.submit(zam_prerequisites, device, zam_report)
+            deadline, previous = None, None
             while True:
-                cols, rows = shutil.get_terminal_size()
-                width = max(1, min(cols - 2, 78))
-                pct = min(progress[0], 18 + tick * 5)
-                complete = pct >= 100 and job.done()
-                caption = "All Done!" if complete else "Đang check mọi thứ cần thiết để chạy tool..."
-                banner = []
-                for title, color in [("CẢM ƠN BẠN ĐÃ SỬ DỤNG TOOL CỦA CHÚNG TÔI", "1;93"),
-                                     ("Tool được làm bởi: zam2109 và anyne", "1;96"),
-                                     ("Tham gia server Discord: https://discord.gg/EbxdTtEvht", "1;95"),
-                                     ("Shop chính thức: https://zam2109shop.vn/", "1;92")]:
-                    for line in textwrap.wrap(title, width):
-                        banner.append((line, color))
-                bar = max(1, min(34, width - 9))
-                fill = pct * bar // 100
-                bottom = [(s, "1;96") for s in textwrap.wrap(caption, width)]
-                bottom.append((f"[{'=' * fill}{'-' * (bar - fill)}] {pct}%"[:width], "1;93"))
-                inner = max(1, width - 2)
-                logs = ["Hoàn tất kiểm tra và cài đặt"] if complete else list(log)[-2:]
-                bottom.append(("┌" + "─" * inner + "┐", "90"))
-                for item in logs:
-                    for line in textwrap.wrap(item, inner):
-                        bottom.append(("│" + line.center(inner) + "│", "37"))
-                bottom.append(("└" + "─" * inner + "┘", "90"))
-                source = frames[tick % len(frames)].splitlines()
-                art_height = max(0, min(len(source), rows - len(banner) - len(bottom) - 3))
-                art_width = max(1, min(width, int(art_height * 3.25)))
-                art = []
-                for y in range(art_height):
-                    src = source[y * len(source) // art_height]
-                    art.append(("".join(src[x * len(src) // art_width] for x in range(art_width)), "97;40"))
-                lines = art + banner + [("", "0")] + bottom
-                display = [" " * max(0, (cols-len(line))//2) + f"\033[{color}m{line}\033[0m\033[K"
-                           for line, color in lines[-max(1, rows-1):]]
-                sys.stdout.write("\033[H" + "\n".join(display) + "\033[J")
-                sys.stdout.flush()
                 if job.done():
                     job.result()
-                    if complete and time.monotonic() - start >= 2.1:
-                        break
-                time.sleep(.10)
-                tick += 1
-        finally:
-            sys.stdout.write("\033[0m\033[?25h\n")
+                    if deadline is None:
+                        deadline = time.monotonic() + 10
+                        if not screen:
+                            print("All Done! Mở giao diện web sau 10 giây.", flush=True)
+                seconds = None if deadline is None else max(0, math.ceil(deadline - time.monotonic()))
+                if screen:
+                    try:
+                        cols, rows = os.get_terminal_size(sys.stdout.fileno())
+                    except OSError:
+                        cols, rows = 40, 16
+                    reports_now = reports.copy()
+                    pct = reports_now[-1][0]
+                    logs = [msg for _, msg in reports_now[-(1 if seconds is not None else 2):]]
+                    frame = zam_layout(cols, rows, pct, logs, seconds)
+                    if frame != previous:
+                        sys.stdout.write("\033[2J\033[H" + frame)
+                        sys.stdout.flush()
+                        previous = frame
+                if seconds == 0:
+                    break
+                time.sleep(.1)
+    finally:
+        if screen:
+            sys.stdout.write(ZAM_CLEAR + "\033[?25h")
             sys.stdout.flush()
+
+
+def zam_atomic(path, data, mode):
+    import tempfile
+    fd, name = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(name, mode)
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def zam_install():
+    import hashlib
+    if not ZAM_ANDROID or not os.environ.get("PREFIX"):
+        raise ZamError("Chạy --install trong Termux. / Run --install inside Termux.")
+    folder = Path.home() / ".local" / "lib" / "zam-rejoin"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    installed = folder / "console.py"
+    command = Path(os.environ["PREFIX"]) / "bin" / "zam"
+    if os.path.lexists(command) and not (command.is_symlink() and command.resolve() == installed.resolve()):
+        raise ZamError("Tên lệnh zam đã được chương trình khác sử dụng. / The zam command is already in use.")
+    installer = Path(__file__).resolve()
+    source = installer.read_bytes().split(b"\n", 1)[1]
+    zam_atomic(installed, b"#!" + os.fsencode(sys.executable) + b"\n" + source, 0o700)
+    if not os.path.lexists(command):
+        command.symlink_to(installed)
+    # Upgrade the previous published copy in place, preserving its old launch command.
+    legacy = Path.home() / "zamrejoin.py"
+    previous = "8d7ea64a5c4913fb265369376b0338a2562f5d38f913929fd1715172e687d621"
+    if legacy.is_file() and not legacy.is_symlink() and legacy.stat().st_size < 150000:
+        if hashlib.sha256(legacy.read_bytes()).hexdigest() == previous:
+            shim = ("import os, sys\nfrom pathlib import Path\n"
+                    "app = Path.home() / '.local/lib/zam-rejoin/console.py'\n"
+                    "os.execv(sys.executable, [sys.executable, str(app), *sys.argv[1:]])\n")
+            zam_atomic(legacy, shim.encode(), 0o600)
+    staging = os.environ.get("TMPDIR")
+    if staging and installer == (Path(staging) / "zam-install.py").resolve():
+        installer.unlink(missing_ok=True)
+    print("Đã cài Zam Rejoin. Gõ zam để mở. / Installed. Run zam to open.")
+
+
+def zam_open_ui(url, no_browser):
+    print("Zam Rejoin · zam2109 & anyne\n" + url, flush=True)
+    if no_browser:
+        return
+    try:
+        if ZAM_ANDROID:
+            subprocess.Popen(["termux-open-url", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            webbrowser.open(url)
+    except (OSError, webbrowser.Error):
+        pass
+
+
+def zam_try_lock(stream):
+    try:
+        if os.name == "nt":
+            import msvcrt
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except (BlockingIOError, PermissionError):
+        return False
+
+
+def zam_read_session(path):
+    try:
+        data = json.loads(path.read_bytes())
+        if (isinstance(data, dict) and type(data.get("port")) is int and 1 <= data["port"] <= 65535
+                and re.fullmatch(r"[A-Za-z0-9_-]{43}", data.get("token", ""))):
+            return data
+    except (OSError, ValueError, TypeError):
+        pass
+    return {}
+
+
+def zam_live_url(data):
+    if not data.get("ready"):
+        return None
+    port, token = data["port"], data["token"]
+    nonce = secrets.token_hex(16)
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        conn.request("GET", "/instance/" + nonce)
+        response = conn.getresponse()
+        if response.status == 200:
+            reply = json.loads(response.read(512))
+            expected = hmac.digest(token.encode(), nonce.encode(), "sha256").hex()
+            if isinstance(reply, dict) and hmac.compare_digest(expected, reply.get("proof", "")):
+                return f"http://127.0.0.1:{port}/#{token}"
+    except (OSError, ValueError, TypeError, http.client.HTTPException):
+        pass
+    finally:
+        conn.close()
+    return None
+
+
+def zam_acquire(stream, state, no_browser):
+    start = time.monotonic()
+    while not zam_try_lock(stream):
+        data = zam_read_session(state)
+        url = zam_live_url(data)
+        if url:
+            zam_open_ui(url, no_browser)
+            return False
+        elapsed = time.monotonic() - start
+        if not data and elapsed >= 3:
+            raise ZamError("Phiên bản cũ đang giữ phiên. Trong tab web cũ chọn Tắt tool, "
+                           "hoặc nhấn Ctrl+C ở cửa sổ Termux đã chạy bản cũ, rồi gõ zam.")
+        if elapsed >= 250 or (data.get("ready") and elapsed >= 8):
+            raise ZamError("Phiên đang bận. Kiểm tra cửa sổ Termux đang chạy, rồi gõ zam để mở lại.")
+        if elapsed < .2:
+            print("Đang kết nối lại phiên Zam Rejoin…", flush=True)
+        time.sleep(.35)
+    return True
 
 
 def zam_main():
     parser = argparse.ArgumentParser(description="Zam Rejoin · zam2109 & anyne")
     parser.add_argument("--preview", action="store_true", help="Simulate Android tabs")
+    parser.add_argument("--install", action="store_true", help="Install the private Termux command zam")
     parser.add_argument("--no-browser", action="store_true", help="Print the URL without opening it")
-    parser.add_argument("--no-intro", action="store_true", help="Print startup checks without animation")
+    parser.add_argument("--no-intro", action="store_true", help="Print plain startup checks")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    if sys.stdout.isatty() and not args.no_intro:
+    tty = sys.stdout.isatty()
+    if tty:
         if os.name == "nt":
             os.system("")
-        print("\033[2J\033[H", end="", flush=True)
+        print(ZAM_CLEAR, end="", flush=True)
+    if args.install:
+        zam_install()
+        return
     device = ZamDevice(args.preview or not ZAM_ANDROID)
-    # One density owner per Termux user, automatically released on process exit.
-    if not device.preview:
-        import fcntl
-        lock_file = (Path.home() / ".zam-rejoin-lock").open("a")
+    folder = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "zam-rejoin"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    name = "preview" if device.preview else "android"
+    state = folder / (name + ".json")
+    lock_path = folder / "preview.lock" if device.preview else Path.home() / ".zam-rejoin-lock"
+    def zam_interrupt(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, zam_interrupt)
+    with lock_path.open("a+b") as owner:
+        if not zam_acquire(owner, state, args.no_browser):
+            return
         try:
-            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            sys.exit("Một phiên Zam Rejoin đang chạy. / Zam Rejoin is already running.")
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), ZamHTTP) as server:
-        server.zam_host = f"127.0.0.1:{server.server_port}"
-        server.zam_token = secrets.token_urlsafe(32)
-        server.zam_session = ZamSession(device)
-        zam_splash(device, sys.stdout.isatty() and not args.no_intro)
-        url = f"http://{server.zam_host}/#{server.zam_token}"
-        print("Zam Rejoin · zam2109 & anyne\n" + url, flush=True)
-        if not args.no_browser:
-            try:
-                if ZAM_ANDROID:
-                    subprocess.Popen(["termux-open-url", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                else:
-                    webbrowser.open(url)
-            except (OSError, webbrowser.Error):
-                pass  # The printed link works if the user's browser cannot be opened automatically.
-        def zam_interrupt(*_):
-            raise KeyboardInterrupt
-        signal.signal(signal.SIGTERM, zam_interrupt)
-        try:
-            server.serve_forever(poll_interval=.25)
-        except KeyboardInterrupt:
-            pass
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), ZamHTTP) as server:
+                server.zam_host = f"127.0.0.1:{server.server_port}"
+                server.zam_token = secrets.token_urlsafe(32)
+                server.zam_session = ZamSession(device)
+                record = {"port": server.server_port, "token": server.zam_token, "ready": False}
+                zam_atomic(state, json.dumps(record).encode(), 0o600)
+                zam_splash(device, tty and not args.no_intro)
+                record["ready"] = True
+                zam_atomic(state, json.dumps(record).encode(), 0o600)
+                zam_open_ui(f"http://{server.zam_host}/#{server.zam_token}", args.no_browser)
+                try:
+                    server.serve_forever(poll_interval=.25)
+                finally:
+                    server.zam_session.zam_stop()
+                    if server.zam_session.thread:
+                        server.zam_session.thread.join()
         finally:
-            server.zam_session.zam_stop()
-            if server.zam_session.thread:
-                server.zam_session.thread.join()
+            state.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
@@ -2282,3 +2280,5 @@ if __name__ == "__main__":
         zam_main()
     except ZamError as zam_error:
         sys.exit(str(zam_error))
+    except KeyboardInterrupt:
+        pass
