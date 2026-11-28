@@ -1,0 +1,35 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Zam Rejoin | zam2109 x anyne | zam2109shop.vn
+# This file may be sourced by the shop's three-command guide.
+(
+    set -eu
+    : "${PREFIX:?Open Termux to install Zam Rejoin}"
+    if [ "$(id -u)" -eq 0 ]; then
+        echo 'Chạy bước cài trong Termux thường. / Run setup as the Termux user.' >&2
+        exit 1
+    fi
+    missing=()
+    command -v python >/dev/null || missing+=(python)
+    command -v curl >/dev/null || missing+=(curl)
+    command -v termux-open-url >/dev/null && command -v termux-setup-storage >/dev/null || missing+=(termux-tools)
+    if (("${#missing[@]}")); then pkg install -y "${missing[@]}"; fi
+    if [ ! -w /sdcard/Download ]; then
+        echo 'Cho phép Termux truy cập thư mục Download. / Allow Termux storage access.'
+        termux-setup-storage
+        for ((i=0; i<60; i++)); do
+            [ -w /sdcard/Download ] && break
+            sleep 1
+        done
+    fi
+    if [ ! -w /sdcard/Download ]; then
+        echo 'Chưa ghi được Download. Cấp quyền bộ nhớ cho Termux và chạy lại bước cài.' >&2
+        exit 1
+    fi
+    umask 077
+    stage=$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/zam-install.XXXXXXXX")
+    trap 'rm -f -- "$stage/zam-install.py"; rmdir -- "$stage"' EXIT
+    curl -fsSL --retry 3 'https://raw.githubusercontent.com/SBeZ-Real/zamtool/11ed0d944ea52ec69fcbe7aa4ad89b2a676eb6fc/zamrejoin.py' -o "$stage/zam-install.py"
+    printf '%s  %s\n' 'e1348cd09aa363dc58c84c57f9c8240e7ebc6833fb0d3bbb3ff482c29eecd256' "$stage/zam-install.py" | sha256sum -c -
+    python "$stage/zam-install.py" --install-shop
+)
+
