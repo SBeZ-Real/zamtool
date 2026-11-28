@@ -29,7 +29,7 @@ ZAM_ANDROID = sys.platform == "android" or Path("/system/bin/getprop").exists()
 ZAM_MANAGER = "https://rejoinmanager.zam2109shop.vn/auth.php?action="
 ZAM_PRESETS = {"2753915549": "Blox Fruits", "4924922222": "Brookhaven RP",
                "920587237": "Adopt Me!", "113814738390716": "Untitled Upgrade Tree"}
-ZAM_DEFAULT = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4}
+ZAM_DEFAULT = {"customDpi": False, "dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4}
 ZAM_LIMITS = {"dpi": (160, 960), "settle": (3, 90), "grace": (30, 300),
               "poll": (2, 30), "retries": (1, 10)}
 ZAM_PACK = re.compile(r"[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)+", re.ASCII)
@@ -623,7 +623,7 @@ aside { border-color:#686666; color:#f4f0e8 }
         timer = null,
         expanded = false;
       const presets = {"2753915549": "Blox Fruits", "4924922222": "Brookhaven RP", "920587237": "Adopt Me!", "113814738390716": "Untitled Upgrade Tree"},
-        defaults = {"dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4},
+        defaults = {"customDpi": false, "dpi": 700, "settle": 12, "grace": 75, "poll": 6, "retries": 4},
         opts = { ...defaults };
       let hookUrl = "", accountPanel = false;
       const t = (vi, en) => (lang === "vi" ? vi : en);
@@ -770,8 +770,8 @@ aside { border-color:#686666; color:#f4f0e8 }
         dpi: [
           "DPI thiết bị",
           "Device DPI",
-          "Phiên chỉ có clone dùng giá trị này. Dừng tool vẫn giữ DPI đã chọn.",
-          "Used for clone-only sessions. Stopping the tool keeps this density.",
+          "Đổi mật độ toàn máy nếu chỉ chạy clone. Nếu chữ quá lớn hoặc Android báo kích thước không phù hợp, dùng DPI của máy.",
+          "Changes device density for clone-only sessions. Keep device density if Android shows a display-size warning.",
           160,
           960,
         ],
@@ -828,7 +828,7 @@ aside { border-color:#686666; color:#f4f0e8 }
           if (k === "dpi") density = input;
           else recovery += input;
         }
-        return density + btn("restore",t("Khôi phục DPI trước đây","Restore previous density"),"mini") +
+        return '<label><input type="checkbox" data-opt="customDpi" '+(opts.customDpi?'checked':'')+'> '+t("Tự đặt DPI cho phiên clone","Set a custom DPI for clones")+'</label><div id="customDensity" '+(opts.customDpi?'':'hidden')+'>'+density+'</div>' + btn("restore",t("Khôi phục DPI trước đây","Restore previous density"),"mini") +
           '<details><summary>'+t("Thời gian chờ và số lần thử lại","Timing and retries")+'</summary><div class="fields">'+recovery+'</div></details>';
       }
       function zamHookField() {
@@ -966,8 +966,8 @@ aside { border-color:#686666; color:#f4f0e8 }
               "basic",
               t("Đơn giản", "Simple"),
               t(
-                "Chọn ứng dụng và Place. Phiên chỉ có clone dùng DPI 700. Roblox chính giữ nguyên hiển thị.",
-                "Choose apps and a Place. Clone-only sessions use 700 DPI. Official Roblox keeps its display settings.",
+                "Chọn ứng dụng và Place. Roblox và clone mở theo cài đặt hiển thị của máy.",
+                "Choose apps and a Place. Roblox and clones use the device display settings.",
               ),
             ) +
             choice(
@@ -1051,7 +1051,7 @@ aside { border-color:#686666; color:#f4f0e8 }
                 " " +
                 t("tab đã chọn", "selected tabs") +
                 " · " +
-                ([...selected].some(pkg => zamOriginal.includes(pkg))
+                (!advanced || !opts.customDpi || [...selected].some(pkg => zamOriginal.includes(pkg))
                   ? t("Giữ DPI hiện tại", "Keep current density")
                   : (advanced ? opts.dpi : 700) + " DPI"),
             ) +
@@ -1376,6 +1376,13 @@ aside { border-color:#686666; color:#f4f0e8 }
           $("packlist").innerHTML = zamPacks();
         }
         if (x.dataset.opt) opts[x.dataset.opt] = x.type === "checkbox" ? x.checked : x.valueAsNumber;
+        if (x.dataset.opt === "customDpi") {
+          $("customDensity").hidden = !x.checked;
+          if (!x.checked) {
+            opts.dpi = defaults.dpi;
+            $("customDensity").querySelector("input").value = opts.dpi;
+          }
+        }
         if (x.id === "placeId") {
           placeInput = x.value;
           place = null;
@@ -1594,11 +1601,31 @@ class ZamDevice:
                     previous = int(record["before"])
             except (ValueError, KeyError, TypeError):
                 pass
-        zam_atomic(self.density_file, json.dumps({"before": previous, "applied": dpi}).encode(), 0o600)
+        zam_atomic(self.density_file, json.dumps({"before": previous, "applied": dpi, "manual": True}).encode(), 0o600)
         zam_root("wm", "density", dpi)
         physical, override = self.zam_read_dpi()
         if (override or physical) != dpi:
             raise ZamError("densityError")
+
+    def zam_migrate_density(self):
+        if self.preview or not self.density_file.is_file():
+            return False
+        try:
+            record = json.loads(self.density_file.read_text(encoding="ascii"))
+        except (ValueError, UnicodeError):
+            return False
+        if not isinstance(record, dict) or set(record) != {"before", "applied"}:
+            return False
+        if any(type(v) is not int or not 72 <= v <= 2000 for v in record.values()):
+            return False
+        _, override = self.zam_read_dpi()
+        if override == record["applied"]:
+            self.zam_restore()
+            return True
+        # The owner already changed the display. Preserve that choice on future starts.
+        record["manual"] = True
+        zam_atomic(self.density_file, json.dumps(record).encode(), 0o600)
+        return False
 
     def zam_restore(self):
         if self.preview:
@@ -1616,7 +1643,7 @@ class ZamDevice:
             old = str(physical)
         if not re.fullmatch(r"[1-9][0-9]{1,4}", old):
             raise ZamError("densityError")
-        zam_root("wm", "density", old)
+        zam_root("wm", "density", "reset" if int(old) == physical else old)
         physical, override = self.zam_read_dpi()
         if (override or physical) != int(old):
             raise ZamError("densityError")
@@ -1630,13 +1657,6 @@ class ZamDevice:
         self.zam_file_signal(pkg, baseline=True)
         intent = ["--user", "current", "-a", "android.intent.action.VIEW",
                   "-d", "roblox://placeID=" + place, "-n", self.components[pkg]]
-        if pkg not in ZAM_ORIGINAL:
-            try:
-                reply = zam_root("am", "start", "--windowingMode", "5", *intent)
-                if not re.search(r"(?i)error|exception|unknown option", reply):
-                    return
-            except ZamError:
-                pass
         reply = zam_root("am", "start", *intent)
         if re.search(r"(?i)error|exception|unknown option", reply):
             raise ZamError("launchError")
@@ -1846,8 +1866,9 @@ class ZamSession:
             if not isinstance(options, dict):
                 raise ZamError("invalidSettings")
             config = {**ZAM_DEFAULT, **options}
-            if any(type(config[k]) is not int or not lo <= config[k] <= hi
-                   for k, (lo, hi) in ZAM_LIMITS.items()) :
+            if type(config["customDpi"]) is not bool or any(
+                type(config[k]) is not int or not lo <= config[k] <= hi for k, (lo, hi) in ZAM_LIMITS.items()
+            ):
                 raise ZamError("invalidSettings")
             hook = zam_hook_url(data.get("hook", ""))
             self.shortcut_answer = ""
@@ -1980,7 +2001,7 @@ class ZamSession:
         reporter = None
         last_metrics = 0
         try:
-            if len(self.clones) == len(self.rows):
+            if self.options["customDpi"] and len(self.clones) == len(self.rows):
                 self.device.zam_density(self.options["dpi"])
             if hook:
                 reporter = threading.Thread(target=self.zam_reports, args=(hook, lang, ended), daemon=True)
@@ -2153,6 +2174,8 @@ def zam_prerequisites(device, report):
                 raise ZamError("rootError")
         except ZamError:
             raise ZamError("Cấp quyền root (su) cho Termux rồi chạy lại. / Grant Termux root and retry.") from None
+        if device.zam_migrate_density():
+            report(80, "Đã khôi phục DPI trước khi bản cũ đổi hiển thị.")
     report(90, "Bảng điều khiển local · 127.0.0.1")
     report(100, "Hoàn tất kiểm tra và cài đặt")
 
